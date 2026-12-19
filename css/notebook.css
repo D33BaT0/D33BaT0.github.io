@@ -2970,6 +2970,10 @@ section.is-collapsed .kl-sec-summary-bar {
   font-weight: 600;
 }
 
+.kl-sec-intro a strong {
+  color: inherit;
+}
+
 .kl-sec-intro a {
   color: var(--kl-accent);
   text-decoration: none;
