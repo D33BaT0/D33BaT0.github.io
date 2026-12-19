@@ -1,0 +1,19 @@
+.meta {
+  margin-top: 112px;
+}
+
+.meta .type {
+  font-family: var(--kl-font-mono);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--kl-muted);
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.container > .divider {
+  max-width: 800px;
+  margin: 28px auto 12px;
+  border-top-color: var(--kl-rule-mid);
+}

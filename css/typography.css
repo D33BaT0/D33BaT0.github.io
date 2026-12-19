@@ -1,0 +1,54 @@
+.divider, hr {
+  border: none;
+  border-top: 1px solid var(--kl-rule);
+  margin: 32px auto;
+}
+
+.divider {
+  margin: 40px auto 48px;
+}
+
+img {
+  width: 100%;
+}
+
+::marker {
+  color: var(--kl-muted);
+}
+
+blockquote {
+  border-left: 2.5px solid var(--kl-accent);
+  background-color: var(--kl-surface-2);
+  border-radius: 0 10px 10px 0;
+  padding: 12px 18px !important;
+  color: var(--kl-fg-soft);
+}
+
+blockquote p {
+  margin: 6px 0;
+}
+
+pre, code {
+  font-family: var(--kl-font-mono);
+}
+
+pre {
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+code {
+  font-size: 0.86em;
+  background-color: var(--kl-surface-2);
+  border: 1px solid var(--kl-rule);
+  color: var(--kl-fg);
+  padding: 1.5px 5px;
+  border-radius: 5px;
+}
+
+pre code {
+  border: none;
+  padding: 0;
+  background-color: transparent;
+  font-size: inherit;
+}

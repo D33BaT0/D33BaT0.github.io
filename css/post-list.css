@@ -1,0 +1,192 @@
+.post-list {
+  user-select: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  max-width: 980px;
+  margin: 0 auto 40px;
+}
+
+@media screen and (max-width: 640px) {
+  .post-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+.post-list-item {
+  overflow: hidden;
+  border-radius: 14px;
+  background-color: var(--kl-surface);
+  border: 1px solid var(--kl-rule);
+  box-shadow: var(--kl-shadow);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.post-list-item:hover {
+  border-color: var(--kl-rule-mid);
+  box-shadow: var(--kl-shadow-hover);
+  transform: translateY(-2px);
+}
+
+.post-list-item .cover-img {
+  overflow: hidden;
+  height: 240px;
+  background-color: var(--kl-surface-2);
+}
+
+.post-list-item .cover-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(1);
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.25, 1), filter 0.4s cubic-bezier(0.4, 0, 0.25, 1);
+}
+
+.post-list-item:hover .cover-img img,
+.post-list-item > a:focus .cover-img img {
+  transform: scale(1.03);
+  filter: brightness(0.92);
+}
+
+.post-list-item .title {
+  font-family: var(--kl-font-serif);
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--kl-fg);
+  overflow: hidden;
+}
+
+.post-list-item .content {
+  padding: 24px 26px;
+}
+
+.post-list-item a,
+.post-list-item a:hover,
+.post-list-item a:focus,
+.post-list-item a:active,
+.post-list-item a:link,
+.post-list-item a:visited {
+  font-weight: 500;
+  color: var(--kl-fg);
+  text-decoration: none;
+}
+
+.post-list-item .categories {
+  color: var(--kl-accent);
+  margin-bottom: 8px;
+  font-family: var(--kl-font-mono);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+}
+
+.post-list-item .categories span {
+  display: inline-block;
+  font-size: 11.5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: var(--kl-accent-soft);
+  border: 1px solid var(--kl-rule);
+  margin-right: 6px;
+  text-decoration: none;
+}
+
+.post-list-item .excerpt {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--kl-fg-soft);
+}
+
+.post-list-item .time {
+  font-family: var(--kl-font-mono);
+  font-size: 12.5px;
+  line-height: 1.3;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  margin-top: 10px;
+  color: var(--kl-muted);
+}
+
+.post-list-item .read-more {
+  text-align: right;
+}
+
+.post-list-item .read-more button {
+  font-family: var(--kl-font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  outline: none;
+  border: 1px solid var(--kl-rule);
+  background-color: var(--kl-accent-soft);
+  color: var(--kl-accent);
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+/* Archival ledger view for /archives/, /tags/*, /categories/*, /search/ */
+.post-list.archives {
+  display: block;
+  max-width: 800px;
+  margin: 0 auto 40px;
+  padding: 0 16px;
+}
+
+.post-list.archives .post-list-item {
+  border-radius: 0;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+  border-bottom: 1px solid var(--kl-rule);
+  transform: none;
+}
+
+.post-list.archives .post-list-item:hover {
+  background-color: var(--kl-surface);
+  box-shadow: none;
+  transform: none;
+}
+
+.post-list.archives .post-list-item:hover .title {
+  color: var(--kl-accent);
+}
+
+.post-list.archives .post-list-item a {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 12px;
+  border-radius: 8px;
+}
+
+.post-list.archives .post-list-item .content {
+  padding: 0;
+  flex: 1;
+  min-width: 0;
+}
+
+.post-list.archives .post-list-item .cover-img {
+  height: 96px;
+  width: 160px;
+  border-radius: 10px;
+  border: 1px solid var(--kl-rule);
+  flex-shrink: 0;
+}
+
+@media screen and (max-width: 600px) {
+  .post-list.archives .post-list-item a {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .post-list.archives .post-list-item .cover-img {
+    width: 100%;
+    height: 160px;
+  }
+}

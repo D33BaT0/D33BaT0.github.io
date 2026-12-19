@@ -1,0 +1,113 @@
+/* Archival Light / Mineral Slate Dark syntax highlighting */
+
+.gutter {
+  color: var(--kl-muted);
+  user-select: none;
+}
+
+.highlight .comment,
+.highlight .quote {
+  color: #68707e;
+  font-style: italic;
+}
+
+.highlight .name,
+.highlight .selector-tag {
+  color: #0f6e66;
+}
+
+.highlight .attr,
+.highlight .meta,
+.highlight .meta-keyword,
+.highlight .attribute,
+.highlight .number,
+.highlight .symbol,
+.highlight .selector-class {
+  color: #1e40af;
+}
+
+.highlight .string {
+  color: #166534;
+}
+
+.highlight .built_in,
+.highlight .title {
+  color: #9a5b13;
+}
+
+.highlight .keyword {
+  color: #9f1239;
+}
+
+@media (prefers-color-scheme: dark) {
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .comment,
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .quote {
+    color: #7c899c;
+  }
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .name,
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .selector-tag {
+    color: #4fd1c5;
+  }
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .attr,
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .meta,
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .meta-keyword,
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .attribute,
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .number,
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .symbol,
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .selector-class {
+    color: #7aa2f7;
+  }
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .string {
+    color: #56d39a;
+  }
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .built_in,
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .title {
+    color: #e0af68;
+  }
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .highlight .keyword {
+    color: #f4728c;
+  }
+}
+
+body[data-color-scheme="dark"] .highlight .comment,
+body[data-current-color-scheme="dark"] .highlight .comment,
+body[data-color-scheme="dark"] .highlight .quote,
+body[data-current-color-scheme="dark"] .highlight .quote {
+  color: #7c899c;
+}
+body[data-color-scheme="dark"] .highlight .name,
+body[data-current-color-scheme="dark"] .highlight .name,
+body[data-color-scheme="dark"] .highlight .selector-tag,
+body[data-current-color-scheme="dark"] .highlight .selector-tag {
+  color: #4fd1c5;
+}
+body[data-color-scheme="dark"] .highlight .attr,
+body[data-current-color-scheme="dark"] .highlight .attr,
+body[data-color-scheme="dark"] .highlight .meta,
+body[data-current-color-scheme="dark"] .highlight .meta,
+body[data-color-scheme="dark"] .highlight .meta-keyword,
+body[data-current-color-scheme="dark"] .highlight .meta-keyword,
+body[data-color-scheme="dark"] .highlight .attribute,
+body[data-current-color-scheme="dark"] .highlight .attribute,
+body[data-color-scheme="dark"] .highlight .number,
+body[data-current-color-scheme="dark"] .highlight .number,
+body[data-color-scheme="dark"] .highlight .symbol,
+body[data-current-color-scheme="dark"] .highlight .symbol,
+body[data-color-scheme="dark"] .highlight .selector-class,
+body[data-current-color-scheme="dark"] .highlight .selector-class {
+  color: #7aa2f7;
+}
+body[data-color-scheme="dark"] .highlight .string,
+body[data-current-color-scheme="dark"] .highlight .string {
+  color: #56d39a;
+}
+body[data-color-scheme="dark"] .highlight .built_in,
+body[data-current-color-scheme="dark"] .highlight .built_in,
+body[data-color-scheme="dark"] .highlight .title,
+body[data-current-color-scheme="dark"] .highlight .title {
+  color: #e0af68;
+}
+body[data-color-scheme="dark"] .highlight .keyword,
+body[data-current-color-scheme="dark"] .highlight .keyword {
+  color: #f4728c;
+}

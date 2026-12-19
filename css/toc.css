@@ -1,0 +1,20 @@
+.toc > p {
+  margin: 0;
+}
+
+.toc > p > a {
+  color: var(--kl-fg-soft);
+  font-size: 14.5px;
+  text-decoration: none;
+  display: inline-block;
+  padding: 6px 0 6px 14px;
+  border-left: 1.5px solid var(--kl-rule-mid);
+  transition: color 0.16s ease, border-color 0.16s ease;
+}
+
+.toc > p > a:hover,
+.toc > p > a:focus-visible {
+  color: var(--kl-accent);
+  text-decoration: none;
+  border-color: var(--kl-accent);
+}

@@ -1,0 +1,190 @@
+:root {
+  --kl-font-serif: "Newsreader", "KL Garamond Local", "Iowan Old Style", "Palatino Linotype", Palatino, "Bitstream Charter", "STIX", Georgia, "Songti SC", "Hiragino Mincho ProN", "Noto Serif SC", "Noto Serif CJK SC", serif;
+  --kl-font-sans: "Inter", "KL Inter Local", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
+  --kl-font-mono: "JetBrains Mono", "SF Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", "Noto Sans Mono CJK SC", monospace;
+}
+
+body[data-color-scheme="auto"],
+body[data-color-scheme="light"],
+body[data-current-color-scheme="light"] {
+  --kl-bg: #f7f6f2;
+  --kl-surface: #ffffff;
+  --kl-surface-2: #f1f0ea;
+  --kl-surface-3: #e7e5dd;
+  --kl-pill-track: rgba(22, 25, 32, 0.055);
+  --kl-glass: rgba(247, 246, 242, 0.88);
+  --kl-fg: #161920;
+  --kl-fg-soft: #3e4553;
+  --kl-muted: #68707e;
+  --kl-rule: rgba(22, 25, 32, 0.085);
+  --kl-rule-mid: rgba(22, 25, 32, 0.15);
+  --kl-rule-strong: rgba(22, 25, 32, 0.25);
+  --kl-accent: #1e40af;
+  --kl-accent-soft: rgba(30, 64, 175, 0.08);
+  --kl-teal: #0f6e66;
+  --kl-teal-soft: rgba(15, 110, 102, 0.09);
+  --kl-gold: #9a5b13;
+  --kl-gold-soft: rgba(154, 91, 19, 0.095);
+  --kl-shadow: 0 1px 2px rgba(22, 25, 32, 0.035), 0 12px 28px -14px rgba(22, 25, 32, 0.075);
+  --kl-shadow-hover: 0 4px 12px -4px rgba(22, 25, 32, 0.07), 0 18px 38px -14px rgba(22, 25, 32, 0.14);
+  --kl-wash-1: rgba(30, 64, 175, 0.055);
+  --kl-wash-2: rgba(15, 110, 102, 0.045);
+  --kl-wash-3: rgba(154, 91, 19, 0.032);
+  --kl-spot-ring: rgba(30, 64, 175, 0.22);
+  --kl-grain-op: 0.022;
+
+  /* Map legacy Cupertino tokens to the archival vellum palette */
+  --white-opacity-8: var(--kl-glass);
+  --white-1-opacity-8: rgba(241, 240, 234, 0.85);
+  --white: var(--kl-surface);
+  --white-1: var(--kl-surface-2);
+  --white-2: var(--kl-surface-3);
+
+  --grey: var(--kl-muted);
+
+  --black: var(--kl-fg);
+  --black-1: var(--kl-fg-soft);
+  --black-2: var(--kl-fg);
+  --black-4: var(--kl-fg-soft);
+
+  --border-color: var(--kl-rule);
+  --card-border: var(--kl-rule-mid);
+
+  --link: var(--kl-accent);
+  --blur: saturate(140%) blur(12px);
+
+  --blue: var(--kl-accent);
+  --white-txt-on-blue-bg: #ffffff;
+
+  --nav-bg: var(--kl-glass);
+  --footer-link-grey: var(--kl-fg-soft);
+
+  --body-bg: var(--kl-bg);
+  --card-bg: var(--kl-surface);
+  --card-title: var(--kl-fg);
+  --card-time: var(--kl-muted);
+  --date-txt: var(--kl-muted);
+
+  --nav-arrow: var(--kl-fg);
+}
+
+@media (prefers-color-scheme: dark) {
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) {
+    --kl-bg: #0b0e13;
+    --kl-surface: #121720;
+    --kl-surface-2: #171e2a;
+    --kl-surface-3: #1e2736;
+    --kl-pill-track: rgba(255, 255, 255, 0.065);
+    --kl-glass: rgba(11, 14, 19, 0.88);
+    --kl-fg: #eceff4;
+    --kl-fg-soft: #b8c2d1;
+    --kl-muted: #8895a7;
+    --kl-rule: rgba(255, 255, 255, 0.085);
+    --kl-rule-mid: rgba(255, 255, 255, 0.15);
+    --kl-rule-strong: rgba(255, 255, 255, 0.25);
+    --kl-accent: #7aa2f7;
+    --kl-accent-soft: rgba(122, 162, 247, 0.12);
+    --kl-teal: #4fd1c5;
+    --kl-teal-soft: rgba(79, 209, 197, 0.12);
+    --kl-gold: #e0af68;
+    --kl-gold-soft: rgba(224, 175, 104, 0.13);
+    --kl-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.58);
+    --kl-shadow-hover: 0 22px 44px -12px rgba(0, 0, 0, 0.78);
+    --kl-wash-1: rgba(122, 162, 247, 0.085);
+    --kl-wash-2: rgba(79, 209, 197, 0.075);
+    --kl-wash-3: rgba(224, 175, 104, 0.045);
+    --kl-spot-ring: rgba(122, 162, 247, 0.34);
+    --kl-grain-op: 0.032;
+
+    --white-opacity-8: var(--kl-glass);
+    --white-1-opacity-8: rgba(23, 30, 42, 0.85);
+    --white: var(--kl-surface);
+    --white-1: var(--kl-surface-2);
+    --white-2: var(--kl-surface-3);
+
+    --grey: var(--kl-muted);
+
+    --black: var(--kl-fg);
+    --black-1: var(--kl-fg-soft);
+    --black-2: var(--kl-fg);
+    --black-4: var(--kl-fg-soft);
+
+    --border-color: var(--kl-rule);
+    --card-border: var(--kl-rule-mid);
+
+    --link: var(--kl-accent);
+    --blue: #2d4c8a;
+    --white-txt-on-blue-bg: #eceff4;
+
+    --nav-bg: var(--kl-glass);
+    --footer-link-grey: var(--kl-fg-soft);
+
+    --body-bg: var(--kl-bg);
+    --card-bg: var(--kl-surface);
+    --card-title: var(--kl-fg);
+    --card-time: var(--kl-muted);
+    --date-txt: var(--kl-muted);
+
+    --nav-arrow: var(--kl-fg);
+  }
+}
+
+body[data-color-scheme="dark"],
+body[data-current-color-scheme="dark"] {
+  --kl-bg: #0b0e13;
+  --kl-surface: #121720;
+  --kl-surface-2: #171e2a;
+  --kl-surface-3: #1e2736;
+  --kl-pill-track: rgba(255, 255, 255, 0.065);
+  --kl-glass: rgba(11, 14, 19, 0.88);
+  --kl-fg: #eceff4;
+  --kl-fg-soft: #b8c2d1;
+  --kl-muted: #8895a7;
+  --kl-rule: rgba(255, 255, 255, 0.085);
+  --kl-rule-mid: rgba(255, 255, 255, 0.15);
+  --kl-rule-strong: rgba(255, 255, 255, 0.25);
+  --kl-accent: #7aa2f7;
+  --kl-accent-soft: rgba(122, 162, 247, 0.12);
+  --kl-teal: #4fd1c5;
+  --kl-teal-soft: rgba(79, 209, 197, 0.12);
+  --kl-gold: #e0af68;
+  --kl-gold-soft: rgba(224, 175, 104, 0.13);
+  --kl-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.58);
+  --kl-shadow-hover: 0 22px 44px -12px rgba(0, 0, 0, 0.78);
+  --kl-wash-1: rgba(122, 162, 247, 0.085);
+  --kl-wash-2: rgba(79, 209, 197, 0.075);
+  --kl-wash-3: rgba(224, 175, 104, 0.045);
+  --kl-spot-ring: rgba(122, 162, 247, 0.34);
+  --kl-grain-op: 0.032;
+
+  --white-opacity-8: var(--kl-glass);
+  --white-1-opacity-8: rgba(23, 30, 42, 0.85);
+  --white: var(--kl-surface);
+  --white-1: var(--kl-surface-2);
+  --white-2: var(--kl-surface-3);
+
+  --grey: var(--kl-muted);
+
+  --black: var(--kl-fg);
+  --black-1: var(--kl-fg-soft);
+  --black-2: var(--kl-fg);
+  --black-4: var(--kl-fg-soft);
+
+  --border-color: var(--kl-rule);
+  --card-border: var(--kl-rule-mid);
+
+  --link: var(--kl-accent);
+  --blue: #2d4c8a;
+  --white-txt-on-blue-bg: #eceff4;
+
+  --nav-bg: var(--kl-glass);
+  --footer-link-grey: var(--kl-fg-soft);
+
+  --body-bg: var(--kl-bg);
+  --card-bg: var(--kl-surface);
+  --card-title: var(--kl-fg);
+  --card-time: var(--kl-muted);
+  --date-txt: var(--kl-muted);
+
+  --nav-arrow: var(--kl-fg);
+}

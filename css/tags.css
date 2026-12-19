@@ -1,0 +1,30 @@
+.container > .tags {
+  max-width: 800px;
+  margin: 0 auto 128px;
+  padding: 0 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.container > .tags .tag {
+  padding: 7px 14px;
+  font-family: var(--kl-font-mono);
+  font-size: 13px;
+  font-weight: 450;
+  border-radius: 999px;
+  background-color: var(--kl-surface);
+  color: var(--kl-fg-soft);
+  text-decoration: none;
+  border: 1px solid var(--kl-rule);
+  box-shadow: 0 1px 2px rgba(22, 25, 32, 0.03);
+  transition: color 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.container > .tags .tag:hover {
+  background-color: var(--kl-accent-soft);
+  border-color: var(--kl-accent);
+  color: var(--kl-accent);
+  transform: translateY(-1px);
+  text-decoration: none;
+}
