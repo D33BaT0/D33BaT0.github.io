@@ -2957,6 +2957,14 @@ section.is-collapsed .kl-sec-summary-bar {
   max-width: 960px;
 }
 
+.kl-sec-intro p {
+  margin: 0;
+}
+
+.kl-sec-intro p + p {
+  margin-top: 8px;
+}
+
 .kl-sec-intro strong {
   color: var(--kl-fg);
   font-weight: 600;

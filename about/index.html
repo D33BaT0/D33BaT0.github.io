@@ -261,9 +261,9 @@
           <!-- Featured Interactive Publications (01 to 05): List with Expandable Demo Panels -->
           <div id="pub-showcase" class="kl-ledger kl-pub-showcase" aria-label="Featured interactive publications">
 
-            <!-- 01: TII McEliece (OPEN BY DEFAULT) -->
-            <article id="pub-tii" class="kl-pub-acc pub-item is-open" data-tracks="cryptanalysis">
-              <div class="kl-pub-acc-row" data-acc-toggle="pub-tii" role="button" tabindex="0" aria-expanded="true" aria-controls="drawer-pub-tii">
+            <!-- 01: TII McEliece (COLLAPSED BY DEFAULT) -->
+            <article id="pub-tii" class="kl-pub-acc pub-item" data-tracks="cryptanalysis">
+              <div class="kl-pub-acc-row" data-acc-toggle="pub-tii" role="button" tabindex="0" aria-expanded="false" aria-controls="drawer-pub-tii">
                 <span class="kl-mono kl-pub-row-num">01</span>
                 <div class="kl-pub-row-body">
                   <div class="kl-pub-row-top">
@@ -284,8 +284,8 @@
                   </div>
                 </div>
                 <div class="kl-pub-acc-actions">
-                  <button type="button" class="kl-acc-btn" data-acc-btn="pub-tii" aria-expanded="true" aria-controls="drawer-pub-tii">
-                    <span class="kl-acc-label">Hide Demo</span>
+                  <button type="button" class="kl-acc-btn" data-acc-btn="pub-tii" aria-expanded="false" aria-controls="drawer-pub-tii">
+                    <span class="kl-acc-label">Demo</span>
                     <svg class="kl-acc-chev" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>
                   </button>
                   <button type="button" class="kl-cite-btn" data-bib="ptii" data-bib-label="TII McEliece (2026)">BibTeX</button>
@@ -722,7 +722,10 @@
         </button>
 
         <div id="ai-crypto-body" class="kl-sec-body">
-          <p class="kl-sec-intro">I contribute to post-training for <strong>MiniMax-M4</strong> and <strong>MIM</strong>, leading cryptanalysis capability development (including training a specialized cryptanalysis model) and designing the automated cryptanalysis agent behind the new results in Technical Report 01. These findings were featured in Henry Yuen&#39;s lecture <a href="https://www.ias.edu/video/quantum-cryptography-ai-age" target="_blank" rel="noopener"><em>Quantum Cryptography for the AI Age</em> at IAS, Princeton ↗</a>, shared by Anthropic engineer Steve Weis, and discussed by cryptographers including Matthew Green and Anthony Leverrier.</p>
+          <div class="kl-sec-intro">
+            <p>I contribute to <strong>post-training for MiniMax-M4 and MIM</strong>, <strong>leading cryptanalysis capability development</strong> by <strong>training a specialized cryptanalysis model</strong> and <strong>designing and building the automated cryptanalysis agent</strong> behind the new results in Technical Report 01.</p>
+            <p>These findings were featured in Henry Yuen&#39;s lecture <a href="https://www.ias.edu/video/quantum-cryptography-ai-age" target="_blank" rel="noopener"><em>Quantum Cryptography for the AI Age</em> at IAS, Princeton ↗</a>, shared by Anthropic engineer Steve Weis, and discussed by cryptographers including Matthew Green and Anthony Leverrier.</p>
+          </div>
           <div id="tech-reports-list" class="kl-ledger kl-pub-list" style="margin-top:0" aria-label="Technical reports list">
             <div class="kl-pub-list-head is-clean">
               <span>Technical Reports</span>

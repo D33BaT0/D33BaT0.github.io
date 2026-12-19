@@ -6671,7 +6671,7 @@
     var secs = ["publications", "ai-crypto", "competitions", "problem-setting", "posts"];
     for (var i = 0; i < secs.length; i++) setSectionCollapsed(secs[i], expandAll ? false : (secs[i] === "posts"));
     for (var a = 0; a < pubAccIds.length; a++) {
-      setPubAccOpen(pubAccIds[a], expandAll ? true : (pubAccIds[a] === "pub-tii"));
+      setPubAccOpen(pubAccIds[a], !!expandAll);
     }
     setPubListExpanded(expandAll, true);
     if (expandAll) {
