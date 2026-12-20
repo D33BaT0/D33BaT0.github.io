@@ -77,6 +77,10 @@
 
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function lerp(a, b, t) { return a + (b - a) * t; }
+  function smoothstep(e0, e1, x) {
+    var t = clamp((x - e0) / Math.max(1e-6, e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
 
   function easeInOutCubic(x) {
     return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -85,19 +89,39 @@
     return 1 - Math.pow(1 - x, 3);
   }
 
-  function springStep(st, target, k, d) {
-    st.v = (st.v + (target - st.x) * (k || 0.11)) * (d || 0.78);
-    st.x += st.v;
+  /* Frame-rate-independent dt (120Hz ProMotion & 60Hz invariant) */
+  var frameDt = 1 / 60;
+  var lastTickNow = -1;
+
+  function dampVal(cur, target, lambda) {
+    return cur + (target - cur) * (1 - Math.exp(-(lambda || 8) * frameDt));
+  }
+
+  /* Exact analytical critically-damped spring: zero overshoot, dt-invariant */
+  function critSpring(st, target, omega) {
+    var w = omega || 9.2;
+    var dt = frameDt;
+    var e0 = st.x - target;
+    var v0 = st.v || 0;
+    var expTerm = Math.exp(-w * dt);
+    var c1 = v0 + w * e0;
+    st.x = target + (e0 + c1 * dt) * expTerm;
+    st.v = (v0 - c1 * w * dt) * expTerm;
     return st.x;
   }
 
-  function angleSpringStep(st, target, k, d) {
+  function springStep(st, target, k) {
+    var omega = 9.4 * Math.sqrt(clamp((k || 0.11) / 0.11, 0.25, 4.5));
+    return critSpring(st, target, omega);
+  }
+
+  function angleSpringStep(st, target, k) {
     var diff = target - st.x;
     while (diff > Math.PI) diff -= Math.PI * 2;
     while (diff < -Math.PI) diff += Math.PI * 2;
-    st.v = (st.v + diff * (k || 0.09)) * (d || 0.80);
-    st.x += st.v;
-    return st.x;
+    var adjTarget = st.x + diff;
+    var omega = 8.8 * Math.sqrt(clamp((k || 0.09) / 0.09, 0.25, 4.5));
+    return critSpring(st, adjTarget, omega);
   }
 
   function rRect(ctx, x, y, w, h, r) {
@@ -177,11 +201,48 @@
   var visPinnedUntil = {};
   var waferState = { pinnedIdx: 38, pinnedUntil: 0, hoveredIdx: -1, pulseStart: 0, routeByIdx: {} };
 
+  /* Liquid sliding active pill indicator for .kl-seg-group and .kl-plate-tabs */
+  function syncLiquidGroup(grp, immediate) {
+    if (!grp) return;
+    var thumb = grp.querySelector(":scope > .kl-liquid-thumb");
+    if (!thumb) {
+      thumb = document.createElement("span");
+      thumb.className = "kl-liquid-thumb";
+      thumb.setAttribute("aria-hidden", "true");
+      grp.insertBefore(thumb, grp.firstChild);
+    }
+    var act = grp.querySelector(":scope > .kl-seg-btn.active, :scope > .kl-plate-tab.active");
+    if (!act || act.offsetWidth <= 0 || act.offsetHeight <= 0) {
+      thumb.style.opacity = "0";
+      grp.classList.remove("kl-has-liquid");
+      return;
+    }
+    if (immediate) {
+      thumb.style.transition = "none";
+    }
+    grp.classList.add("kl-has-liquid");
+    thumb.style.width = act.offsetWidth + "px";
+    thumb.style.height = act.offsetHeight + "px";
+    thumb.style.transform = "translate3d(" + act.offsetLeft + "px, " + act.offsetTop + "px, 0)";
+    thumb.style.opacity = "1";
+    if (immediate) {
+      void thumb.offsetWidth;
+      thumb.style.transition = "";
+    }
+  }
+
+  function syncAllLiquidPills(immediate) {
+    var grps = document.querySelectorAll(".kl-seg-group, .kl-plate-tabs");
+    for (var i = 0; i < grps.length; i++) syncLiquidGroup(grps[i], immediate);
+  }
+
   function syncSwitchUI(key, val) {
     var btns = document.querySelectorAll('[data-vis-target="' + key + '"]');
     for (var i = 0; i < btns.length; i++) {
       var bVal = parseInt(btns[i].getAttribute("data-vis-val"), 10);
       btns[i].classList.toggle("active", bVal === val);
+      var pGrp = btns[i].closest(".kl-plate-tabs, .kl-seg-group");
+      if (pGrp) syncLiquidGroup(pGrp, false);
     }
   }
 
@@ -213,6 +274,23 @@
       var dIdx = parseInt(jb.getAttribute("data-die"), 10);
       if (!isNaN(dIdx)) {
         selectWaferDie(dIdx, true);
+      }
+      return;
+    }
+
+    var rvec = e.target.closest("[data-rsa-vec]");
+    if (rvec) {
+      e.stopPropagation();
+      var rv = parseInt(rvec.getAttribute("data-rsa-vec"), 10);
+      if (!isNaN(rv)) {
+        visModes.p8 = rv;
+        visPinnedUntil.p8 = performance.now() * 0.001 + 20;
+        syncSwitchUI("p8", rv);
+        var allRsa = document.querySelectorAll("[data-rsa-vec]");
+        for (var ri = 0; ri < allRsa.length; ri++) {
+          allRsa[ri].classList.toggle("is-active", parseInt(allRsa[ri].getAttribute("data-rsa-vec"), 10) === rv);
+        }
+        if (typeof setPubAccOpen === "function") setPubAccOpen("pub-08", true);
       }
       return;
     }
@@ -445,16 +523,18 @@
       for (var i = 0; i < entries.length; i++) {
         var ent = entries[i];
         for (var j = 0; j < canvasTasks.length; j++) {
-          if (canvasTasks[j].el === ent.target) {
+          if (canvasTasks[j].obsTarget === ent.target) {
             canvasTasks[j].visible = ent.isIntersecting;
           }
         }
       }
-    }, { rootMargin: "160px" });
+    }, { rootMargin: "220px" });
 
     window.addEventListener("load", function () {
       for (var k = 0; k < canvasTasks.length; k++) {
-        visObs.observe(canvasTasks[k].el);
+        var tk = canvasTasks[k];
+        tk.obsTarget = (tk.el.closest && tk.el.closest(".kl-pub-acc")) || tk.el;
+        visObs.observe(tk.obsTarget);
       }
     });
   }
@@ -670,17 +750,27 @@
         }
       }
 
-      /* Precompute geodesic pulse edge loops */
-      var pulseEdges = [0, 7, 14, 21, 28, 33];
+      /* Precompute connected geodesic hexagonal rings for teleport-free pulses */
+      var geoLoops = [];
+      for (var gli = 6; gli < F.length; gli++) {
+        if (F[gli].type === "hex") geoLoops.push(F[gli].v);
+      }
 
       var state = {
         hover: false,
+        hoverW: 0,
         hx: 0.5,
         hy: 0.5,
+        shx: 0.5,
+        shy: 0.5,
+        pillarTone: -1,
+        pillarW: 0,
         yawS: { x: 0.48, v: 0 },
         pitchS: { x: 0.34, v: 0 },
         rollS: { x: 0.0, v: 0 },
+        scaleS: { x: 1.0, v: 0 },
         dragging: false,
+        crystalOnly: false,
         lastX: 0,
         lastY: 0,
         spinYaw: 0,
@@ -689,8 +779,34 @@
         velPitch: 0
       };
 
+      var stageWrap = document.getElementById("hero-voronoi-stage");
+      var capBtn = document.querySelector("[data-voronoi-xray]");
+      function toggleCrystalXray() {
+        state.crystalOnly = !state.crystalOnly;
+        if (stageWrap) stageWrap.classList.toggle("is-crystal-focus", state.crystalOnly);
+        if (capBtn) capBtn.setAttribute("aria-pressed", state.crystalOnly ? "true" : "false");
+      }
+      if (capBtn) {
+        capBtn.addEventListener("click", toggleCrystalXray);
+      }
+
+      var pillarEls = document.querySelectorAll(".kl-pillar-col");
+      for (var pli = 0; pli < pillarEls.length; pli++) {
+        (function (idx, pel) {
+          pel.addEventListener("pointerenter", function () { state.pillarTone = idx; });
+          pel.addEventListener("pointerleave", function () { if (state.pillarTone === idx) state.pillarTone = -1; });
+        })(pli, pillarEls[pli]);
+      }
+
       var vorEl = document.getElementById("hero-voronoi-back");
       if (vorEl) {
+        vorEl.addEventListener("dblclick", function () {
+          state.spinYaw = 0;
+          state.spinPitch = 0;
+          state.velYaw = 0;
+          state.velPitch = 0;
+          toggleCrystalXray();
+        });
         vorEl.addEventListener("pointerdown", function (ev) {
           state.dragging = true;
           state.lastX = ev.clientX;
@@ -707,10 +823,11 @@
           var dy = ev.clientY - state.lastY;
           state.lastX = ev.clientX;
           state.lastY = ev.clientY;
-          state.velYaw = dx * 0.012;
-          state.velPitch = dy * 0.010;
-          state.spinYaw += state.velYaw;
-          state.spinPitch = clamp(state.spinPitch + state.velPitch, -1.1, 1.1);
+          var invDt = 1 / Math.max(0.006, frameDt);
+          state.velYaw = clamp(dx * 0.0085 * Math.min(2.2, invDt / 60), -4.5, 4.5);
+          state.velPitch = clamp(dy * 0.0072 * Math.min(2.2, invDt / 60), -3.6, 3.6);
+          state.spinYaw += dx * 0.0095;
+          state.spinPitch = clamp(state.spinPitch + dy * 0.0082, -1.1, 1.1);
         });
         window.addEventListener("pointerup", function () {
           state.dragging = false;
@@ -743,25 +860,35 @@
         var ctx = t.ctx, w = t.w, h = t.h;
         ctx.clearRect(0, 0, w, h);
 
+        /* Smoothly blend cursor engagement so entering/leaving hero NEVER kicks crystal */
+        state.hoverW = dampVal(state.hoverW, (state.hover && !state.dragging) ? 1 : 0, 4.8);
+        state.shx = dampVal(state.shx, state.hx, 7.2);
+        state.shy = dampVal(state.shy, state.hy, 7.2);
+        state.pillarW = dampVal(state.pillarW, state.pillarTone >= 0 ? 1 : 0, 6.5);
+
         if (!state.dragging) {
-          state.spinYaw += state.velYaw;
-          state.spinPitch = clamp(state.spinPitch + state.velPitch, -1.1, 1.1);
-          state.velYaw *= 0.94;
-          state.velPitch *= 0.92;
-          state.spinPitch *= 0.985;
+          var decayYaw = Math.exp(-3.2 * frameDt);
+          var decayPitch = Math.exp(-4.0 * frameDt);
+          state.spinYaw += state.velYaw * frameDt * 42;
+          state.spinPitch = clamp(state.spinPitch + state.velPitch * frameDt * 42, -1.1, 1.1);
+          state.velYaw *= decayYaw;
+          state.velPitch *= decayPitch;
+          state.spinPitch *= Math.exp(-0.85 * frameDt);
         }
 
-        var targetYaw = now * 0.22 + state.spinYaw + (state.hover && !state.dragging ? (state.hx - 0.5) * 1.45 : 0);
-        var targetPitch = 0.32 + state.spinPitch + Math.sin(now * 0.38) * 0.09 + (state.hover && !state.dragging ? (state.hy - 0.5) * 0.92 : 0);
-        var targetRoll = Math.cos(now * 0.27) * 0.05 + (state.hover ? (state.hx - 0.5) * -0.22 : 0);
+        var targetYaw = now * 0.19 + state.spinYaw + state.hoverW * (state.shx - 0.5) * 1.18;
+        var targetPitch = 0.30 + state.spinPitch + Math.sin(now * 0.34) * 0.075 + state.hoverW * (state.shy - 0.5) * 0.76;
+        var targetRoll = Math.cos(now * 0.24) * 0.045 + state.hoverW * (state.shx - 0.5) * -0.18;
+        var targetScale = (state.crystalOnly ? 1.055 : 1.0) + Math.sin(now * 0.9) * 0.008;
 
-        var yaw = springStep(state.yawS, targetYaw, state.dragging ? 0.28 : 0.075, state.dragging ? 0.65 : 0.82);
-        var pitch = springStep(state.pitchS, targetPitch, state.dragging ? 0.28 : 0.075, state.dragging ? 0.65 : 0.82);
-        var roll = springStep(state.rollS, targetRoll, 0.065, 0.82);
+        var yaw = critSpring(state.yawS, targetYaw, state.dragging ? 20 : 6.8);
+        var pitch = critSpring(state.pitchS, targetPitch, state.dragging ? 20 : 6.8);
+        var roll = critSpring(state.rollS, targetRoll, 6.0);
+        var breatheScale = critSpring(state.scaleS, targetScale, 7.5);
 
-        var cx = w * 0.5, cy = h * 0.5;
+        var cx = w * 0.5, cy = h * 0.5 + Math.sin(now * 0.9) * 1.6;
         var outerR = Math.min(w, h) * 0.474;
-        var scale = (outerR * 0.96) / Math.sqrt(5);
+        var scale = (outerR * 0.96 * breatheScale) / Math.sqrt(5);
 
         var cyw = Math.cos(yaw), syw = Math.sin(yaw);
         var cpt = Math.cos(pitch), spt = Math.sin(pitch);
@@ -947,24 +1074,49 @@
           }
         }
 
-        /* 5. Traveling luminous geodesic pulses along front crystal edges */
-        for (var pi2 = 0; pi2 < pulseEdges.length; pi2++) {
-          var eIdx = (pulseEdges[pi2] + Math.floor(now * 0.7 + pi2)) % E.length;
-          var ea = P[E[eIdx][0]], eb = P[E[eIdx][1]];
-          if ((ea.z + eb.z) * 0.5 < -0.1) continue;
-          var frac = (now * 0.7 + pi2 * 0.37) % 1;
+        /* 5. Connected geodesic pulses gliding seamlessly around hexagonal loops */
+        var pillarCols = [pal.blue, pal.teal, pal.gold, pal.ok];
+        var resCol = state.pillarTone >= 0 ? pillarCols[state.pillarTone % 4] : null;
+        for (var pi2 = 0; pi2 < 4 && pi2 < geoLoops.length; pi2++) {
+          var loop = geoLoops[(pi2 * 2) % geoLoops.length];
+          var loopProgress = (now * 0.44 + pi2 * 1.47) % loop.length;
+          var segI = Math.floor(loopProgress);
+          var frac = loopProgress - segI;
+          var vA = loop[segI % loop.length];
+          var vB = loop[(segI + 1) % loop.length];
+          var vPrev = loop[(segI + loop.length - 1) % loop.length];
+          var ea = P[vA], eb = P[vB], ep = P[vPrev];
+          if ((ea.z + eb.z) * 0.5 < -0.15) continue;
+
           var px = lerp(ea.x, eb.x, frac);
           var py = lerp(ea.y, eb.y, frac);
-          var tx = lerp(ea.x, eb.x, Math.max(0, frac - 0.28));
-          var ty = lerp(ea.y, eb.y, Math.max(0, frac - 0.28));
-          var pCol = (pi2 % 2 === 0) ? pal.gold : pal.teal;
-          ctx.strokeStyle = hexRgba(pCol, pal.dark ? 0.72 : 0.60);
-          ctx.lineWidth = 1.9;
+          var tailSpan = 0.34;
+          var pCol = resCol || ((pi2 % 2 === 0) ? pal.gold : pal.teal);
+          var depthVis = clamp(((ea.z + eb.z) * 0.5 + 0.15) / 1.6, 0.2, 1.0);
+
+          ctx.save();
+          ctx.strokeStyle = hexRgba(pCol, (pal.dark ? 0.68 : 0.56) * depthVis);
+          ctx.lineWidth = 1.85;
           ctx.lineCap = "round";
+          ctx.lineJoin = "round";
           ctx.beginPath();
-          ctx.moveTo(tx, ty);
-          ctx.lineTo(px, py);
+          if (frac >= tailSpan) {
+            ctx.moveTo(lerp(ea.x, eb.x, frac - tailSpan), lerp(ea.y, eb.y, frac - tailSpan));
+            ctx.lineTo(px, py);
+          } else {
+            /* Seamless wrap around the shared vertex from previous adjacent edge! */
+            var rem = tailSpan - frac;
+            ctx.moveTo(lerp(ep.x, ea.x, 1 - rem), lerp(ep.y, ea.y, 1 - rem));
+            ctx.lineTo(ea.x, ea.y);
+            ctx.lineTo(px, py);
+          }
           ctx.stroke();
+
+          ctx.fillStyle = hexRgba(pCol, 0.85 * depthVis);
+          ctx.beginPath();
+          ctx.arc(px, py, 2.0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
         }
 
         /* 6. Glowing front lattice vertices with jewel halo */
@@ -1046,28 +1198,35 @@
 
       if (t.lastMode !== visModes.p1) {
         t.lastMode = visModes.p1;
-        t.reseed(faulted, t.angS.x, 34);
+        /* Gently decay existing sample weights instead of hard-teleporting cloud */
+        for (var mi = 0; mi < t.pts.length; mi++) t.pts[mi].w *= 0.22;
+        var seedN = 18;
+        var ca0 = Math.cos(t.angS.x), sa0 = Math.sin(t.angS.x);
+        for (var sdi = 0; sdi < seedN; sdi++) {
+          var wk0 = t.makeWalker(faulted, ca0, sa0, 0);
+          var fp0 = wk0.path[wk0.path.length - 1];
+          t.pts.push({ x: fp0.x, y: fp0.y, w: 0.45 });
+        }
+        while (t.pts.length > 84) t.pts.shift();
         t.walker = null;
-        t.ghostWalks = [];
-        t.sparks = [];
         t.nextSpawn = now;
       }
 
       if (!t.dragging && !t.userPinned) {
-        t.targetAng = -0.44 + Math.sin(now * 0.28) * 0.06;
+        t.targetAng = -0.44 + Math.sin(now * 0.22) * 0.055;
       }
       var prevAng = t.angS.x;
       var ang = angleSpringStep(t.angS, t.targetAng, 0.12, 0.80);
       var dAng = Math.abs(ang - prevAng);
-      if (dAng > 0.010) {
-        var decay = clamp(1 - dAng * 3.4, 0.70, 0.96);
+      if (dAng > 0.006) {
+        var decay = Math.exp(-dAng * 3.8);
         for (var di = 0; di < t.pts.length; di++) t.pts[di].w *= decay;
       }
 
       var ca = Math.cos(ang), sa = Math.sin(ang);
 
-      /* Spawn 4-step iterative walk z = y + sum b_i v_i every 0.62s */
-      var walkDur = 0.62;
+      /* Spawn poised 4-step iterative walk z = y + sum b_i v_i every 1.68s */
+      var walkDur = 1.68;
       if (now >= t.nextSpawn || !t.walker) {
         if (t.walker && !t.walker.committed) {
           var lp = t.walker.path[t.walker.path.length - 1];
@@ -1084,13 +1243,13 @@
       }
 
       var wp = clamp((now - t.walker.t0) / walkDur, 0, 1);
-      if (wp >= 0.76 && !t.walker.committed) {
+      if (wp >= 0.78 && !t.walker.committed) {
         var fp = t.walker.path[t.walker.path.length - 1];
         t.pushSample(fp.x, fp.y);
         t.vasPulse = 1.0;
         t.walker.committed = true;
       }
-      t.vasPulse = Math.max(0, t.vasPulse - 0.036);
+      t.vasPulse = Math.max(0, t.vasPulse - frameDt * 1.45);
 
       /* Trigger glitch deflection sparks as walker hits glitched steps */
       var segsTotal = t.walker.path.length - 1;
@@ -1126,9 +1285,20 @@
 
       var tr = sxx + syy;
       var disc = Math.hypot(sxx - syy, 2 * sxy);
-      var lamMax = Math.max(0.014, 0.5 * (tr + disc));
-      var lamMin = Math.max(0.005, 0.5 * (tr - disc));
-      var ridgeAng = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+      var rawLamMax = Math.max(0.014, 0.5 * (tr + disc));
+      var rawLamMin = Math.max(0.005, 0.5 * (tr - disc));
+      var rawRidgeAng = 0.5 * Math.atan2(2 * sxy, sxx - syy);
+      if (!t.lamMaxS) {
+        t.lamMaxS = { x: rawLamMax, v: 0 };
+        t.lamMinS = { x: rawLamMin, v: 0 };
+        t.ridgeS = { x: rawRidgeAng, v: 0 };
+      }
+      var lamMax = critSpring(t.lamMaxS, rawLamMax, 7.5);
+      var lamMin = critSpring(t.lamMinS, rawLamMin, 7.5);
+      var rdDiff = rawRidgeAng - t.ridgeS.x;
+      while (rdDiff > Math.PI * 0.5) rdDiff -= Math.PI;
+      while (rdDiff < -Math.PI * 0.5) rdDiff += Math.PI;
+      var ridgeAng = critSpring(t.ridgeS, t.ridgeS.x + rdDiff, 7.5);
       var candEst = ridgeAng + Math.PI * 0.5;
       if (Math.cos(candEst - ang) < 0) candEst += Math.PI;
 
@@ -1383,8 +1553,9 @@
           ctx.lineTo(cx + path[sIdx].x * R, cy + path[sIdx].y * R);
         }
         var cA = path[fullSegs], cB = path[fullSegs + 1];
-        var hx = cx + lerp(cA.x, cB.x, segFrac) * R;
-        var hy = cy + lerp(cA.y, cB.y, segFrac) * R;
+        var easedFrac = easeInOutCubic(segFrac);
+        var hx = cx + lerp(cA.x, cB.x, easedFrac) * R;
+        var hy = cy + lerp(cA.y, cB.y, easedFrac) * R;
         ctx.lineTo(hx, hy);
         ctx.stroke();
 
@@ -2027,12 +2198,19 @@
     var t2H = availH - t1H - 3;
 
     /* Pointer coordinates and smart hover zones:
-       - Hovering bottom timeline scrubs the 0..79 ms race clock directly
-       - Hovering MentHE tree highlights shared-automorphism depth levels */
+       - Hovering bottom timeline scrubs the 0..79 ms race clock with smooth damping
+       - Auto-play holds briefly at 79.0 ms victory and softly dissolves before restarting */
     var px = t.mx * w;
     var py = t.my * h;
-    var scrubClock = t.hover && (py >= h - barZoneH - 4);
-    var cyc = scrubClock ? clamp((px - padX - 4) / Math.max(1, w - padX * 2 - 8), 0, 0.999) : ((now / 5.2) % 1);
+    var scrubClock = t.hover && (py >= h - barZoneH - 8);
+    var rawAuto = (now / 6.4) % 1;
+    var autoRace = rawAuto < 0.78 ? (rawAuto / 0.78) : 1.0;
+    var resetFade = rawAuto > 0.91 ? (1 - smoothstep(0.91, 1.0, rawAuto)) : (rawAuto < 0.04 ? smoothstep(0, 0.04, rawAuto) : 1.0);
+    var scrubVal = clamp((px - padX - 4) / Math.max(1, w - padX * 2 - 8), 0, 0.999);
+    t.scrubW = dampVal(t.scrubW || 0, scrubClock ? 1 : 0, 10.0);
+    t.scrubPos = dampVal(t.scrubPos === undefined ? autoRace : t.scrubPos, scrubVal, 14.0);
+    var cyc = lerp(autoRace, t.scrubPos, t.scrubW);
+    var cycleAlpha = lerp(resetFade, 1.0, t.scrubW);
 
     function fillRibbon(ax, ay, aw, bx, by, bw, color, alpha) {
       var mx = (ax + bx) * 0.5;
@@ -2146,7 +2324,7 @@
       /* Completed or active progress laser */
       var curEnd = isDone ? lx1 : (isCur ? lerp(lx0, lx1, trackProg) : lx0);
       if (curEnd > lx0 + 1) {
-        ctx.strokeStyle = fheHexA(pal.rose, (isCur ? 0.92 : 0.45) * topEmph);
+        ctx.strokeStyle = fheHexA(pal.rose, (isCur ? 0.92 : 0.45) * topEmph * cycleAlpha);
         ctx.lineWidth = isCur ? 2.5 : 1.8;
         ctx.beginPath();
         ctx.moveTo(lx0, ry);
@@ -2574,9 +2752,12 @@
     var pGrad = ctx.createLinearGradient(bx0, 0, bx0 + Math.max(8, bw * cyc), 0);
     pGrad.addColorStop(0, pal.teal);
     pGrad.addColorStop(1, pal.ok);
+    ctx.save();
+    ctx.globalAlpha = cycleAlpha;
     rRect(ctx, bx0, barY - 3, Math.max(4, bw * cyc), 6, 3);
     ctx.fillStyle = pGrad;
     ctx.fill();
+    ctx.restore();
 
     /* Four MentHE milestone markers at 19.26, 38.5, 57.8, 77.0 ms */
     for (var mk = 1; mk <= 4; mk++) {
@@ -3352,9 +3533,7 @@
       else if (cyc < 0.87) targetU = 1;
       else targetU = 1 - easeInOutCubic((cyc - 0.87) / 0.13);
     }
-    var u = (!proofMode || hoverBuckets)
-      ? springStep(t.mS, targetU, 0.16, 0.76)
-      : (t.mS.x = targetU, t.mS.v = 0, targetU);
+    var u = critSpring(t.mS, targetU, hoverBuckets ? 14.0 : 8.5);
 
     ctx.fillStyle = pal.figBg;
     ctx.fillRect(0, 0, w, h);
@@ -3730,20 +3909,30 @@
     ctx.lineTo(sx0 + maxW, h - botH);
     ctx.stroke();
 
-    var cyc = (now * 1.18) % 10.6;
-    var activeHop, hopFrac;
-    if (t.hover && t.my * h > stageY0 && t.my * h < h - botH) {
-      activeHop = clamp(Math.floor(((t.my * h - stageY0) / stageH) * 8) + 1, 1, 8);
-      hopFrac = 1.0;
-    } else if (cyc >= 8.0) {
-      activeHop = 8;
-      hopFrac = 1.0;
+    var rawLt = (now / 9.6) % 1;
+    var autoCont;
+    if (rawLt < 0.76) {
+      autoCont = (rawLt / 0.76) * 8.0;
+    } else if (rawLt < 0.92) {
+      autoCont = 8.0;
     } else {
-      activeHop = Math.floor(cyc) + 1;
-      hopFrac = cyc - Math.floor(cyc);
+      autoCont = 8.0 * (1 - easeInOutCubic((rawLt - 0.92) / 0.08));
     }
+    var isHovStage = t.hover && t.my * h > stageY0 && t.my * h < h - botH;
+    var targetCont = isHovStage
+      ? clamp(((t.my * h - stageY0) / stageH) * 8.0, 0.4, 8.0)
+      : autoCont;
+    if (t.contLvl === undefined) t.contLvl = targetCont;
+    /* Smoothly damp continuous level coordinate so highlight band glides instead of stair-stepping */
+    if (!isHovStage && rawLt >= 0.92) {
+      t.contLvl = dampVal(t.contLvl, targetCont, 16.0);
+    } else {
+      t.contLvl = dampVal(t.contLvl, targetCont, isHovStage ? 14.0 : 9.5);
+    }
+    var activeHop = clamp(Math.floor(t.contLvl) + 1, 1, 8);
+    var hopFrac = t.contLvl >= 7.98 ? 1.0 : clamp(t.contLvl - Math.floor(t.contLvl), 0, 1);
     var activeIdx = activeHop - 1;
-    var hitZero = twoBit && (activeHop === 8 && hopFrac >= 0.48);
+    var hitZero = twoBit && (t.contLvl >= 7.52);
 
     /* Crisp floating stage titles (13px) */
     ctx.font = "600 13px " + SANS;
@@ -3759,7 +3948,8 @@
     }
 
     var rowPitch = stageH / 8.35;
-    var activeRy = stageY0 + (activeIdx + 0.5) * rowPitch;
+    var smoothBandIdx = clamp(t.contLvl - 0.5, 0, 7);
+    var activeRy = stageY0 + (smoothBandIdx + 0.5) * rowPitch;
 
     /* Active cancellation wave highlight band */
     ctx.save();
@@ -4131,9 +4321,7 @@
       else if (cyc < 0.90) targetU = 1;
       else targetU = 1 - easeInOutCubic((cyc - 0.90) / 0.10);
     }
-    var u = (t.dragging || t.hover || !prunedMode)
-      ? springStep(t.pS, targetU, 0.18, 0.75)
-      : (t.pS.x = targetU, t.pS.v = 0, targetU);
+    var u = critSpring(t.pS, targetU, (t.dragging || t.hover) ? 14.0 : 8.5);
     var pruneP = easeInOutCubic(clamp(u * 2, 0, 1));
     var sweepS = easeInOutCubic(clamp((u - 0.5) * 2, 0, 1));
 
@@ -5163,18 +5351,20 @@
       var haW = aCols * cellW;
       drawBadge(mx0 - 2, my0 - 2, haW + 4, matTotalH + 4, pal.teal, pal.tealSoft, pal.teal, 4);
 
-      var scanR = (now * 5.2) % mRows;
-      var scanRowIdx = Math.floor(scanR);
+      /* Smooth continuous Gaussian scan wave over H_A (replaces 5.2Hz integer strobe) */
+      var scanCyc = (now * 0.42) % 1.36;
+      var scanCenter = (scanCyc - 0.18) * mRows;
+      var beamEnv = smoothstep(0.0, 0.16, scanCyc) * (1 - smoothstep(1.12, 1.34, scanCyc));
       for (var r = 0; r < mRows; r++) {
+        var rowEnergy = Math.exp(-Math.pow((r + 0.5 - scanCenter) / 1.15, 2)) * beamEnv;
         for (var c = 0; c < mCols; c++) {
           var inA = c < aCols;
           var cxC = mx0 + c * cellW + (inA ? 0 : gapSplit);
           var cyC = my0 + r * cellH;
           var bit = t.gBits[(r * 17 + c * 11 + sel.idx * 3) % t.gBits.length];
           if (inA) {
-            var isSc = r === scanRowIdx;
-            ctx.fillStyle = isSc ? pal.teal : (bit ? (c < 3 ? pal.blue : pal.teal) : pal.cardBg);
-            ctx.globalAlpha = mCl * (isSc ? 0.92 : (bit ? 0.78 : 0.65));
+            ctx.fillStyle = rowEnergy > 0.55 ? pal.teal : (bit ? (c < 3 ? pal.blue : pal.teal) : pal.cardBg);
+            ctx.globalAlpha = mCl * clamp((bit ? 0.72 : 0.56) + rowEnergy * 0.28, 0.4, 0.96);
             rRect(ctx, cxC + 1.1, cyC + 1.1, cellW - 2.2, cellH - 2.2, 1.5);
             ctx.fill();
           } else {
@@ -5196,18 +5386,21 @@
       }
       ctx.globalAlpha = mCl;
 
-      /* Scanning beam inside H_A */
-      var beamY = my0 + (scanR / mRows) * matTotalH;
-      ctx.strokeStyle = pal.fg;
-      ctx.globalAlpha = mCl * 0.65;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(mx0, beamY);
-      ctx.lineTo(mx0 + haW, beamY);
-      ctx.stroke();
-      ctx.globalAlpha = mCl;
+      /* Smooth fading scanning beam inside H_A */
+      var beamFrac = clamp(scanCenter / mRows, 0, 1);
+      if (beamEnv > 0.02 && scanCenter >= -0.2 && scanCenter <= mRows + 0.2) {
+        var beamY = my0 + beamFrac * matTotalH;
+        ctx.strokeStyle = pal.teal;
+        ctx.globalAlpha = mCl * 0.62 * beamEnv;
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.moveTo(mx0, beamY);
+        ctx.lineTo(mx0 + haW, beamY);
+        ctx.stroke();
+        ctx.globalAlpha = mCl;
+      }
 
-      /* F(d) Monomial Compression Bar */
+      /* F(d) Monomial Compression Bar (spring-smoothed across die selections) */
       if (!stacked) {
         var cmpY = 178;
         var cmpW = Math.min(z1W, matTotalW + 24);
@@ -5224,7 +5417,7 @@
         ctx.fillStyle = accent;
         ctx.fillText(compBadge, cmpX + cmpW, cmpY);
 
-        /* Dashed full-length baseline bar + filled shortened bar */
+        /* Dashed full-length baseline bar + spring-smoothed shortened bar */
         var barY = cmpY + 8;
         ctx.fillStyle = pal.ghost;
         rRect(ctx, cmpX, barY, cmpW, 8.5, 4);
@@ -5236,8 +5429,10 @@
         ctx.setLineDash([]);
 
         var targetFrac = clamp(1 / compVal, 0.14, 0.85);
-        var pulseS = 0.94 + 0.06 * Math.sin(now * 2.8);
-        var fillW = Math.max(22, cmpW * targetFrac * pulseS);
+        if (!t.compFracS) t.compFracS = { x: targetFrac, v: 0 };
+        var smoothCompFrac = critSpring(t.compFracS, targetFrac, 8.5);
+        var pulseS = 0.97 + 0.03 * Math.sin(now * 2.1);
+        var fillW = Math.max(22, cmpW * smoothCompFrac * pulseS);
         ctx.fillStyle = accent;
         rRect(ctx, cmpX, barY, fillW, 8.5, 4);
         ctx.fill();
@@ -5332,10 +5527,18 @@
         { size: stacked ? 12 : 13, color: pal.fg, weight: "620", maxWidth: z2W - z2PadX * 2, minSize: 10.5 }
       );
 
-      /* Animated 3-step phase: 0=alpha^T L_{R,J}=0 -> z, 1=diag(u), 2=L K^T=0 */
-      var liftPhase = (now * 0.45) % 3;
+      /* Smooth raised-cosine 3-step phase: 0=alpha^T L_{R,J}=0 -> z, 1=diag(u), 2=L K^T=0 */
+      var liftPhase = (now * 0.38) % 3;
       var stepIdx = Math.floor(liftPhase);
       var stepFrac = liftPhase - stepIdx;
+      function phaseBell(center) {
+        var dP = Math.abs(liftPhase - center);
+        if (dP > 1.5) dP = 3 - dP;
+        return dP >= 0.72 ? 0 : 0.5 * (1 + Math.cos((dP / 0.72) * Math.PI));
+      }
+      var wStep0 = phaseBell(0.5);
+      var wStep1 = phaseBell(1.5);
+      var wStep2 = phaseBell(2.5);
 
       /* Mini strip G_s = [I_d | P] */
       if (!stacked) {
@@ -5378,14 +5581,15 @@
       var blkY = lY;
       var blkW = (lN - rCnt) * lCell;
       var blkH = rCnt * lCell;
-      var blkGlow = stepIdx === 0 ? 1 : 0.45;
+      var blkGlow = 0.44 + 0.56 * wStep0;
 
       ctx.save();
       ctx.globalAlpha = mCl * blkGlow;
       drawBadge(blkX + 0.5, blkY + 0.5, blkW - 1, blkH - 1, pal.blue, pal.blueSoft, pal.blue, 3);
-      if (stepIdx === 0) {
-        var swY = blkY + stepFrac * blkH;
+      if (wStep0 > 0.08) {
+        var swY = blkY + easeInOutCubic(stepIdx === 0 ? stepFrac : (liftPhase > 2 ? 0 : 1)) * blkH;
         ctx.strokeStyle = pal.blue;
+        ctx.globalAlpha = mCl * wStep0 * 0.9;
         ctx.lineWidth = 2.0;
         ctx.beginPath();
         ctx.moveTo(blkX, swY);
@@ -5405,7 +5609,7 @@
       var aX = lX - (stacked ? 17 : 26);
       var aW = stacked ? 14 : 21;
       ctx.save();
-      ctx.globalAlpha = mCl * (stepIdx === 0 ? 1 : 0.45);
+      ctx.globalAlpha = mCl * (0.44 + 0.56 * wStep0);
       drawBadge(aX, lY, aW, blkH, pal.blue, pal.blueSoft, pal.blue, 3.5);
       drawMathRuns(ctx, [{ t: "α", i: true }, { t: "T", sup: true }], aX + aW * 0.5, lY + blkH * 0.5 + 4.5, {
         size: stacked ? 10 : 11.5, color: pal.blue, weight: "640", align: "center"
@@ -5416,34 +5620,36 @@
       var kX = lX + lSz + 5;
       var kW = stacked ? 14 : 21;
       ctx.save();
-      ctx.globalAlpha = mCl * (stepIdx === 2 ? 1 : 0.45);
+      ctx.globalAlpha = mCl * (0.44 + 0.56 * wStep2);
       drawBadge(kX, lY, kW, lSz, pal.teal, pal.tealSoft, pal.teal, 3.5);
-      if (stepIdx === 2) {
-        var kSwY = lY + stepFrac * lSz;
+      if (wStep2 > 0.08 && stepIdx === 2) {
+        var kSwY = lY + easeInOutCubic(stepFrac) * lSz;
         ctx.fillStyle = pal.teal;
-        ctx.globalAlpha = mCl * 0.5;
+        ctx.globalAlpha = mCl * 0.48 * wStep2;
         ctx.fillRect(kX + 1, clamp(kSwY - 8, lY + 1, lY + lSz - 17), kW - 2, 16);
       }
-      ctx.globalAlpha = mCl * (stepIdx === 2 ? 1 : 0.55);
+      ctx.globalAlpha = mCl * (0.52 + 0.48 * wStep2);
       drawMathRuns(ctx, [{ t: "K", i: true }, { t: "T", sup: true }], kX + kW * 0.5, lY + lSz * 0.5 + 4.5, {
         size: stacked ? 10 : 11.5, color: pal.teal, weight: "640", align: "center"
       });
       ctx.restore();
 
-      /* Locked main diagonal beads: diag(u^(r)) */
-      var activeDiag = stepIdx === 1 ? Math.min(lN - 1, Math.floor(stepFrac * lN)) : -1;
+      /* Locked main diagonal beads: diag(u^(r)) with smooth Gaussian wave */
+      var diagWavePos = stepIdx === 1 ? (easeInOutCubic(stepFrac) * (lN - 1)) : -10;
       for (var dIdx = 0; dIdx < lN; dIdx++) {
         var dxB = lX + dIdx * lCell + 2.5;
         var dyB = lY + dIdx * lCell + 2.5;
         var bs = lCell - 5;
-        var isLit = dIdx === activeDiag;
-        ctx.fillStyle = isLit ? pal.gold : (stepIdx === 1 ? pal.goldSoft : pal.goldSoft);
+        var dGlow = wStep1 * Math.exp(-Math.pow((dIdx - diagWavePos) / 1.2, 2));
+        ctx.fillStyle = dGlow > 0.45 ? pal.gold : pal.goldSoft;
+        ctx.globalAlpha = mCl * (0.72 + 0.28 * dGlow);
         rRect(ctx, dxB, dyB, bs, bs, 2.2);
         ctx.fill();
-        ctx.strokeStyle = isLit ? pal.fg : pal.gold;
-        ctx.lineWidth = isLit ? 1.8 : 1.15;
+        ctx.strokeStyle = dGlow > 0.55 ? pal.fg : pal.gold;
+        ctx.lineWidth = 1.15 + 0.65 * dGlow;
         ctx.stroke();
       }
+      ctx.globalAlpha = mCl;
       if (!stacked) {
         drawMathRuns(ctx, [{ t: "diag(" }, { t: "u", i: true }, { t: ")" }], lX + lCell * 2.1, lY + lSz - 12, {
           size: 11.5, color: pal.gold, weight: "620", align: "center"
@@ -5457,9 +5663,9 @@
       /* 3-Step linear solve legend pills under matrix */
       if (!stacked) {
         var pills = [
-          { txt: "① z⁽¹⁾", col: pal.blue, soft: pal.blueSoft, act: stepIdx === 0 },
-          { txt: "② diag u", col: pal.gold, soft: pal.goldSoft, act: stepIdx === 1 },
-          { txt: "③ Kᵀ → w", col: pal.teal, soft: pal.tealSoft, act: stepIdx === 2 }
+          { txt: "① z⁽¹⁾", col: pal.blue, soft: pal.blueSoft, w: wStep0 },
+          { txt: "② diag u", col: pal.gold, soft: pal.goldSoft, w: wStep1 },
+          { txt: "③ Kᵀ → α", col: pal.teal, soft: pal.tealSoft, w: wStep2 }
         ];
         var pGap = 6;
         var pTotW = 248;
@@ -5469,11 +5675,12 @@
         for (var pi = 0; pi < 3; pi++) {
           var pObj = pills[pi];
           var pxI = pX0 + pi * (pOneW + pGap);
-          drawBadge(pxI, pY0, pOneW, 25, pObj.col, pObj.act ? pObj.soft : pal.cardBg, pObj.act ? pObj.col : pal.ruleMid, 12);
-          ctx.font = (pObj.act ? "650" : "540") + " 12px " + SANS;
+          var isActP = pObj.w > 0.38;
+          drawBadge(pxI, pY0, pOneW, 25, pObj.col, isActP ? pObj.soft : pal.cardBg, isActP ? pObj.col : pal.ruleMid, 12);
+          ctx.font = (isActP ? "650" : "540") + " 12px " + SANS;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
-          ctx.fillStyle = pObj.act ? pObj.col : pal.muted;
+          ctx.fillStyle = isActP ? pObj.col : pal.muted;
           ctx.fillText(pObj.txt, pxI + pOneW * 0.5, pY0 + 13);
         }
         ctx.textBaseline = "alphabetic";
@@ -5841,9 +6048,15 @@
       }
     }
 
-    /* Coupling comet beam: Zone 2 -> active wafer die */
-    var cpx = (z2EmitX + actDieX) * 0.5;
-    var cpy = stacked ? (z2EmitY + actDieY) * 0.5 : Math.min(z2EmitY, actDieY) - 24;
+    /* Spring-interpolated coupling comet beam: Zone 2 -> active wafer die */
+    if (!t.beamXS) {
+      t.beamXS = { x: actDieX, v: 0 };
+      t.beamYS = { x: actDieY, v: 0 };
+    }
+    var smDieX = critSpring(t.beamXS, actDieX, 11.0);
+    var smDieY = critSpring(t.beamYS, actDieY, 11.0);
+    var cpx = (z2EmitX + smDieX) * 0.5;
+    var cpy = stacked ? (z2EmitY + smDieY) * 0.5 : Math.min(z2EmitY, smDieY) - 24;
     ctx.save();
     ctx.globalAlpha = 0.42;
     ctx.strokeStyle = accent;
@@ -5851,16 +6064,16 @@
     ctx.setLineDash([4.5, 3.5]);
     ctx.beginPath();
     ctx.moveTo(z2EmitX, z2EmitY);
-    ctx.quadraticCurveTo(cpx, cpy, actDieX, actDieY);
+    ctx.quadraticCurveTo(cpx, cpy, smDieX, smDieY);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    var pPh = ((now - waferState.pulseStart) * 0.72 + 100) % 1;
+    var pPh = ((now - waferState.pulseStart) * 0.62 + 100) % 1;
     for (var tr = 5; tr >= 0; tr--) {
       var tPh = clamp(pPh - tr * 0.024, 0, 1);
       var inv = 1 - tPh;
-      var lx = inv * inv * z2EmitX + 2 * inv * tPh * cpx + tPh * tPh * actDieX;
-      var ly = inv * inv * z2EmitY + 2 * inv * tPh * cpy + tPh * tPh * actDieY;
+      var lx = inv * inv * z2EmitX + 2 * inv * tPh * cpx + tPh * tPh * smDieX;
+      var ly = inv * inv * z2EmitY + 2 * inv * tPh * cpy + tPh * tPh * smDieY;
       ctx.globalAlpha = (1 - tr / 6) * (tr === 0 ? 1 : 0.45);
       ctx.fillStyle = tr === 0 ? pal.fg : accent;
       ctx.beginPath();
@@ -6156,12 +6369,15 @@
       ctx.restore();
     }
 
-    /* Master cycle for physical clone detach -> bridge collision -> forged ejection */
-    var cyc = (now * 0.34) % 1;
-    var glideT = clamp(cyc / 0.36, 0, 1);
+    /* Smooth 4.6s causal cycle:
+       0.00..0.32: Clones detach from Query 1 & Query 2 -> enter GF(2^128) bridge
+       0.28..0.56: +ΔY/-ΔY and +ΔW/-ΔW swell smoothly & annihilate to 0 (zero 1-frame pop!)
+       0.54..0.92: 4-block Forged Msg #3 + Valid Tag glides to SUPERCOP Verifier Gate ✓ */
+    var cyc = (now / 4.6) % 1;
+    var glideT = clamp(cyc / 0.32, 0, 1);
     var glideEase = easeInOutCubic(glideT);
-    var cancelT = clamp((cyc - 0.32) / 0.30, 0, 1);
-    var sparkT = clamp((cyc - 0.52) / 0.24, 0, 1);
+    var cancelT = clamp((cyc - 0.28) / 0.28, 0, 1);
+    var sparkT = clamp((cyc - 0.50) / 0.26, 0, 1);
 
     /* Left Query 1 & Query 2 tracks (fully inside [padX, bx - 16]) */
     var leftSpan = Math.max(82, bx - padX - 18);
@@ -6218,7 +6434,7 @@
     ctx.fillText("-ΔY, -ΔW", padX, yQ2 + 29);
 
     /* Detaching physical block clones gliding into the Cross-IV Bridge */
-    if (cyc < 0.42) {
+    if (cyc < 0.37) {
       var uG = glideEase;
       var invG = 1 - uG;
       var sX = blk2X + blkW + 13;
@@ -6226,7 +6442,7 @@
       var clone1X = invG * invG * invG * sX + 3 * invG * invG * uG * (cpX + 4) + 3 * invG * uG * uG * (cpX - 2) + uG * uG * uG * eX;
       var clone1Y = invG * invG * invG * yQ1 + 3 * invG * invG * uG * yQ1 + 3 * invG * uG * uG * portY1 + uG * uG * uG * portY1;
       var clone2Y = invG * invG * invG * yQ2 + 3 * invG * invG * uG * yQ2 + 3 * invG * uG * uG * portY2 + uG * uG * uG * portY2;
-      var cloneAlpha = cyc > 0.34 ? clamp(1 - (cyc - 0.34) / 0.08, 0, 1) : 1;
+      var cloneAlpha = smoothstep(0.0, 0.06, cyc) * (1 - smoothstep(0.28, 0.37, cyc));
 
       ctx.save();
       ctx.globalAlpha = cloneAlpha;
@@ -6277,7 +6493,9 @@
     var gPad = 12;
     var gw = bw - gPad * 2;
     var resid = 1 - m;
-    var converge = spliced ? easeOutCubic(clamp(cancelT * 1.15, 0, 1)) : 0;
+    var converge = spliced ? easeInOutCubic(cancelT) : 0;
+    /* Smooth continuous arrival swell -> cancellation envelope (eliminates 1-frame pop!) */
+    var bridgeEnv = 0.08 + 0.92 * smoothstep(0.10, 0.28, cyc) * (1 - smoothstep(0.60, 0.78, cyc));
 
     /* Upper Chamber: ρ-state mix (+ΔY cancels -ΔY -> 0) */
     var gy1 = by + 35;
@@ -6290,13 +6508,13 @@
     ctx.fillStyle = pal.ghost;
     ctx.fill();
 
-    /* Opposing differential bars sliding toward center cancellation */
+    /* Opposing differential bars sliding smoothly toward center cancellation */
     var bar1L = spliced
-      ? lerp(gw * 0.44, 0, converge) * (cyc > 0.22 && cyc < 0.72 ? 1 : 0.14)
-      : gw * (0.28 + 0.14 * Math.sin(now * 4.4));
+      ? lerp(gw * 0.44, 0, converge) * bridgeEnv
+      : gw * (0.28 + 0.10 * Math.sin(now * 3.1));
     var bar1R = spliced
-      ? lerp(gw * 0.44, 0, converge) * (cyc > 0.22 && cyc < 0.72 ? 1 : 0.14)
-      : gw * (0.32 + 0.12 * Math.cos(now * 3.8));
+      ? lerp(gw * 0.44, 0, converge) * bridgeEnv
+      : gw * (0.31 + 0.09 * Math.cos(now * 2.7));
 
     if (bar1L > 1.5) {
       rRect(ctx, cx - bar1L, gy1 + 1, bar1L, 8, 3.5);
@@ -6349,7 +6567,7 @@
     ctx.fill();
 
     if (spliced) {
-      var wSpan = lerp(gw * 0.44, 0, converge) * (cyc > 0.26 && cyc < 0.72 ? 1 : 0.12);
+      var wSpan = lerp(gw * 0.44, 0, converge) * bridgeEnv;
       if (wSpan > 1.5) {
         rRect(ctx, cx - wSpan, gy2 + 1, wSpan, 8, 3.5);
         ctx.fillStyle = pal.teal;
@@ -6410,18 +6628,21 @@
     ctx.lineTo(xGate - 12, yOut);
     ctx.stroke();
 
-    /* 4-block Forged Ciphertext + Valid Tag packet ejecting smoothly from the bridge */
+    /* 4-block Forged Ciphertext + Valid Tag packet ejecting right AFTER ΔY=ΔW=0 lock */
     var outSpan = Math.max(40, xGate - 16 - bxEnd);
-    var outPh = (cyc + 0.46) % 1;
-    var pSlide = easeOutCubic(clamp(outPh / 0.78, 0, 1));
-    var pktFade = outPh > 0.84 ? clamp(1 - (outPh - 0.84) / 0.14, 0, 1) : clamp(outPh / 0.08, 0, 1);
+    var outActive = cyc >= 0.50 && cyc <= 0.96;
+    var outPh = outActive ? clamp((cyc - 0.50) / 0.44, 0, 1) : 0;
+    var pSlide = easeInOutCubic(clamp(outPh / 0.72, 0, 1));
+    var pktFade = outActive
+      ? smoothstep(0.0, 0.10, outPh) * (1 - smoothstep(0.84, 1.0, outPh))
+      : 0;
     var miniW = clamp(Math.floor((outSpan - 14) / 4.4), 8, 16);
     var miniGap = 2.5;
     var pktW = miniW * 4 + miniGap * 3;
     var travelMax = Math.max(4, outSpan - pktW - 4);
     var pPos = spliced
       ? bxEnd + 4 + pSlide * travelMax
-      : bxEnd + 4 + Math.min(0.66, pSlide) * travelMax - (pSlide > 0.66 ? Math.sin((pSlide - 0.66) * 28) * 4 : 0);
+      : bxEnd + 4 + Math.min(0.66, pSlide) * travelMax - (pSlide > 0.66 ? Math.sin((pSlide - 0.66) * 20) * 3.2 : 0);
 
     if (outSpan > 42 && pktFade > 0.02) {
       ctx.save();
@@ -6440,14 +6661,14 @@
     }
 
     /* Verifier Gate acceptance / rejection shock ring */
-    if (outPh > 0.72) {
-      var gRingT = (outPh - 0.72) / 0.28;
+    if (outActive && outPh > 0.66) {
+      var gRingT = (outPh - 0.66) / 0.34;
       ctx.save();
       ctx.strokeStyle = spliced ? pal.ok : pal.rose;
-      ctx.globalAlpha = (1 - gRingT) * 0.82;
-      ctx.lineWidth = 1.9;
+      ctx.globalAlpha = (1 - gRingT) * 0.78;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(xGate, yOut, 12 + gRingT * 11, 0, Math.PI * 2);
+      ctx.arc(xGate, yOut, 12 + easeOutCubic(gRingT) * 11, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
@@ -6508,13 +6729,261 @@
     t.mS = { x: 1, v: 0 };
   });
 
-  /* Master 60fps Animation Loop */
+  /* -----------------------------------------------------------------------
+     15. SECTION 02: VERIFIER-CLOSED CRYPTANALYSIS AGENT LOOP (vis-ai-loop)
+     ----------------------------------------------------------------------- */
+  var aiLoopState = { idx: 0, pinnedUntil: 0 };
+  document.addEventListener("click", function (ev) {
+    var btn = ev.target && ev.target.closest && ev.target.closest("[data-ai-case]");
+    if (!btn) return;
+    var cIdx = parseInt(btn.getAttribute("data-ai-case"), 10);
+    if (!isNaN(cIdx)) {
+      aiLoopState.idx = cIdx;
+      aiLoopState.pinnedUntil = performance.now() * 0.001 + 22;
+      var all = document.querySelectorAll("[data-ai-case]");
+      for (var i = 0; i < all.length; i++) {
+        all[i].classList.toggle("active", parseInt(all[i].getAttribute("data-ai-case"), 10) === cIdx);
+      }
+    }
+  });
+
+  registerCanvas("vis-ai-loop", function (t, now, pal) {
+    var ctx = t.ctx, w = t.w, h = t.h;
+    ctx.fillStyle = pal.figBg;
+    ctx.fillRect(0, 0, w, h);
+
+    var cases = [
+      {
+        tag: "Code-Based PQC",
+        model: "MIM · Post-Trained",
+        hyp: "σ′_S = ḡ² + [I_d | P] Lift",
+        ver: "SageMath · TII Verifier",
+        res: "94 Goppa Keys · 43,400×",
+        col: pal.teal,
+        soft: pal.tealSoft,
+        jump: "#pub-tii"
+      },
+      {
+        tag: "CAESAR Winner AEAD",
+        model: "MIM · Algebraic Agent",
+        hyp: "Cross-IV ΔY = ΔW = 0",
+        ver: "SUPERCOP C Reference",
+        res: "2-Query Forgery · Prob = 1",
+        col: pal.gold,
+        soft: pal.goldSoft,
+        jump: "#pub-colm"
+      },
+      {
+        tag: "15-Yr Open Conjecture",
+        model: "Multi-Agent Search",
+        hyp: "f₈ Slice wt = 28 ≡ 4 (mod 8)",
+        ver: "Lean 4 Kernel Proof ✓",
+        res: "Tokareva Refuted · MathWorld",
+        col: pal.ok,
+        soft: pal.okSoft,
+        jump: "#pub-04"
+      }
+    ];
+
+    if (now >= aiLoopState.pinnedUntil) {
+      var autoIdx = Math.floor(now / 5.4) % 3;
+      if (autoIdx !== aiLoopState.idx) {
+        aiLoopState.idx = autoIdx;
+        var btns = document.querySelectorAll("[data-ai-case]");
+        for (var bi = 0; bi < btns.length; bi++) {
+          btns[bi].classList.toggle("active", parseInt(btns[bi].getAttribute("data-ai-case"), 10) === autoIdx);
+        }
+      }
+    }
+    var cur = cases[aiLoopState.idx % 3];
+    var compact = w < 640;
+
+    /* Subtle architectural dot matrix backdrop */
+    ctx.fillStyle = pal.rule;
+    for (var gx = 20; gx < w - 16; gx += 24) {
+      for (var gy = 18; gy < h - 16; gy += 22) {
+        ctx.fillRect(gx, gy, 1.1, 1.1);
+      }
+    }
+
+    var padX = compact ? 12 : 18;
+    var nNodes = 4;
+    var gap = compact ? 8 : 16;
+    var cy = compact ? Math.round(h * 0.42) : Math.round(h * 0.44);
+    var boxH = compact ? 58 : 66;
+    var boxY = cy - Math.round(boxH * 0.5);
+
+    var labels = [
+      { step: "01 · POST-TRAINING", main: cur.model, sub: "Crypto RL & SFT" },
+      { step: "02 · HYPOTHESIS", main: cur.hyp, sub: "Invariant Synthesis" },
+      { step: "03 · VERIFIER", main: cur.ver, sub: "0-Hallucination Check" },
+      { step: "04 · BREAKTHROUGH", main: cur.res, sub: "Click to inspect ↗" }
+    ];
+
+    var cyc = (now / 3.8) % 1;
+    t.hitJump = null;
+
+    if (!compact) {
+      var boxW = (w - padX * 2 - gap * 3) / 4;
+      var centers = [];
+      for (var i = 0; i < 4; i++) {
+        centers.push({
+          x: padX + i * (boxW + gap),
+          cx: padX + i * (boxW + gap) + boxW * 0.5,
+          w: boxW
+        });
+      }
+
+      /* Feedback RL / Verifier loop arc underneath Node 3 -> Node 1 */
+      var fbX1 = centers[2].cx;
+      var fbX0 = centers[0].cx;
+      var fbY0 = boxY + boxH;
+      var fbArcY = Math.min(h - 12, fbY0 + 30);
+      ctx.save();
+      ctx.strokeStyle = pal.ruleStrong;
+      ctx.lineWidth = 1.25;
+      ctx.setLineDash([4, 3.5]);
+      ctx.beginPath();
+      ctx.moveTo(fbX1, fbY0 + 1);
+      ctx.bezierCurveTo(fbX1, fbArcY, fbX0, fbArcY, fbX0, fbY0 + 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      /* Traveling RL reward / counterexample feedback photon along return arc */
+      var fbPh = ((cyc - 0.52 + 1) % 1);
+      if (fbPh < 0.46) {
+        var uF = easeInOutCubic(fbPh / 0.46);
+        var iu = 1 - uF;
+        var fx = iu * iu * iu * fbX1 + 3 * iu * iu * uF * fbX1 + 3 * iu * uF * uF * fbX0 + uF * uF * uF * fbX0;
+        var fy = iu * iu * iu * (fbY0 + 1) + 3 * iu * iu * uF * fbArcY + 3 * iu * uF * uF * fbArcY + uF * uF * uF * (fbY0 + 2);
+        ctx.fillStyle = cur.soft;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = cur.col;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.font = "540 12px " + MONO;
+      ctx.fillStyle = pal.muted;
+      ctx.textAlign = "center";
+      ctx.fillText("↻ Verifiable Reward & Counterexample Feedback Loop", (fbX0 + fbX1) * 0.5, fbArcY + 3);
+      ctx.restore();
+
+      /* Forward connectors & smooth gliding signal pulse */
+      for (var c = 0; c < 3; c++) {
+        var ax = centers[c].x + boxW;
+        var bx = centers[c + 1].x;
+        ctx.strokeStyle = pal.ruleStrong;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(ax, cy);
+        ctx.lineTo(bx, cy);
+        ctx.stroke();
+
+        var segStart = c * 0.24;
+        var segU = clamp((cyc - segStart) / 0.24, 0, 1);
+        if (cyc >= segStart && cyc <= segStart + 0.28) {
+          var px = lerp(ax, bx, easeInOutCubic(segU));
+          ctx.fillStyle = cur.soft;
+          ctx.beginPath();
+          ctx.arc(px, cy, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = cur.col;
+          ctx.beginPath();
+          ctx.arc(px, cy, 2.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      /* Draw 4 pipeline stage cards */
+      for (var n = 0; n < 4; n++) {
+        var nd = centers[n];
+        var stagePeak = n * 0.24 + 0.12;
+        var dC = Math.abs(cyc - stagePeak);
+        if (dC > 0.5) dC = 1 - dC;
+        var glow = Math.exp(-Math.pow(dC / 0.16, 2));
+        var isFinal = n === 3;
+        var isHovFinal = isFinal && t.hover && (t.mx * w >= nd.x && t.mx * w <= nd.x + boxW && t.my * h >= boxY && t.my * h <= boxY + boxH);
+        if (isFinal) t.hitJump = { x: nd.x, y: boxY, w: boxW, h: boxH, sel: cur.jump };
+
+        rRect(ctx, nd.x, boxY, boxW, boxH, 9);
+        ctx.fillStyle = isFinal ? cur.soft : pal.cardBg;
+        ctx.fill();
+        ctx.strokeStyle = (isFinal || glow > 0.45 || isHovFinal) ? cur.col : pal.ruleMid;
+        ctx.lineWidth = (isFinal || isHovFinal) ? 1.6 : (1 + glow * 0.55);
+        ctx.stroke();
+
+        ctx.font = "600 10.5px " + MONO;
+        ctx.textAlign = "left";
+        ctx.fillStyle = (isFinal || glow > 0.4) ? cur.col : pal.muted;
+        ctx.fillText(labels[n].step, nd.x + 11, boxY + 17);
+
+        ctx.font = "620 12.5px " + SANS;
+        ctx.fillStyle = pal.fg;
+        ctx.fillText(labels[n].main, nd.x + 11, boxY + 37, boxW - 20);
+
+        ctx.font = "500 11.5px " + SANS;
+        ctx.fillStyle = isFinal ? cur.col : pal.muted;
+        ctx.fillText(labels[n].sub, nd.x + 11, boxY + 54, boxW - 20);
+      }
+      t.el.style.cursor = (t.hitJump && t.hover && t.mx * w >= t.hitJump.x && t.mx * w <= t.hitJump.x + t.hitJump.w && t.my * h >= t.hitJump.y && t.my * h <= t.hitJump.y + t.hitJump.h) ? "pointer" : "default";
+    } else {
+      /* Compact 2x2 mobile grid */
+      var cw = (w - padX * 2 - 10) / 2;
+      var ch = 54;
+      var y0 = 12;
+      for (var mIdx = 0; mIdx < 4; mIdx++) {
+        var colI = mIdx % 2, rowI = Math.floor(mIdx / 2);
+        var mxC = padX + colI * (cw + 10);
+        var myC = y0 + rowI * (ch + 10);
+        var fin = mIdx === 3;
+        if (fin) t.hitJump = { x: mxC, y: myC, w: cw, h: ch, sel: cur.jump };
+        rRect(ctx, mxC, myC, cw, ch, 8);
+        ctx.fillStyle = fin ? cur.soft : pal.cardBg;
+        ctx.fill();
+        ctx.strokeStyle = fin ? cur.col : pal.ruleMid;
+        ctx.lineWidth = fin ? 1.5 : 1;
+        ctx.stroke();
+
+        ctx.font = "600 10px " + MONO;
+        ctx.textAlign = "left";
+        ctx.fillStyle = fin ? cur.col : pal.muted;
+        ctx.fillText(labels[mIdx].step, mxC + 9, myC + 16);
+
+        ctx.font = "620 12px " + SANS;
+        ctx.fillStyle = pal.fg;
+        ctx.fillText(labels[mIdx].main, mxC + 9, myC + 35, cw - 16);
+      }
+      ctx.font = "520 11.5px " + MONO;
+      ctx.fillStyle = pal.muted;
+      ctx.textAlign = "center";
+      ctx.fillText("↻ Closed Verifier RL Loop · Tap 04 to open demo", w * 0.5, h - 10);
+    }
+  }, function (t) {
+    t.el.addEventListener("click", function (ev) {
+      if (!t.hitJump) return;
+      var r = t.el.getBoundingClientRect();
+      var px = ev.clientX - r.left, py = ev.clientY - r.top;
+      if (px >= t.hitJump.x && px <= t.hitJump.x + t.hitJump.w && py >= t.hitJump.y && py <= t.hitJump.y + t.hitJump.h) {
+        ev.stopPropagation();
+        if (typeof jumpToSel === "function") jumpToSel(t.hitJump.sel);
+      }
+    });
+  });
+
+  /* Master ProMotion/60fps dt-Invariant Animation Loop */
   function tick(ts) {
     var now = ts * 0.001;
+    if (lastTickNow < 0) lastTickNow = now - 1 / 60;
+    frameDt = clamp(now - lastTickNow, 0.001, 0.05);
+    lastTickNow = now;
     var pal = getPalette(isDarkTheme());
     for (var i = 0; i < canvasTasks.length; i++) {
       var task = canvasTasks[i];
-      if (!task.visible) continue;
+      if (!task.visible || task.drawerClosed) continue;
       if (resizeTask(task)) task.draw(task, now, pal);
     }
     requestAnimationFrame(tick);
@@ -6524,10 +6993,88 @@
   /* -----------------------------------------------------------------------
      16. FILTER REFLOW, LTHASH IMPACT, BIBTEX, LEDGERS & WRITEUPS
      ----------------------------------------------------------------------- */
+  function syncDrawerCanvasSleep() {
+    for (var i = 0; i < canvasTasks.length; i++) {
+      var t = canvasTasks[i];
+      var acc = t.el.closest && t.el.closest(".kl-pub-acc");
+      var sec = t.el.closest && t.el.closest("section");
+      var secClosed = !!(sec && sec.classList.contains("is-collapsed"));
+      var accClosed = !!(acc && !acc.classList.contains("is-open"));
+      if (!accClosed && !secClosed) {
+        clearTimeout(t._sleepTimer);
+        t.drawerClosed = false;
+      } else if (!t.drawerClosed) {
+        (function (tk) {
+          clearTimeout(tk._sleepTimer);
+          tk._sleepTimer = setTimeout(function () {
+            var a2 = tk.el.closest && tk.el.closest(".kl-pub-acc");
+            var s2 = tk.el.closest && tk.el.closest("section");
+            if ((a2 && !a2.classList.contains("is-open")) || (s2 && s2.classList.contains("is-collapsed"))) {
+              tk.drawerClosed = true;
+            }
+          }, 460);
+        })(t);
+      }
+    }
+  }
+
+  /* Auto-wrap accordion drawers, section bodies & pub-list for 0fr -> 1fr CSS Grid transitions */
+  (function initSmoothGridDrawers() {
+    var drawers = document.querySelectorAll(".kl-pub-acc-drawer");
+    for (var i = 0; i < drawers.length; i++) {
+      var dr = drawers[i];
+      if (!dr.querySelector(":scope > .kl-acc-drawer-inner")) {
+        var inner = document.createElement("div");
+        inner.className = "kl-acc-drawer-inner";
+        var pad = document.createElement("div");
+        pad.className = "kl-acc-drawer-pad";
+        while (dr.firstChild) pad.appendChild(dr.firstChild);
+        inner.appendChild(pad);
+        dr.appendChild(inner);
+      }
+    }
+    var pList = document.getElementById("pub-list");
+    if (pList && !pList.querySelector(":scope > .kl-pub-list-drawer")) {
+      var plDr = document.createElement("div");
+      plDr.className = "kl-pub-list-drawer";
+      var plIn = document.createElement("div");
+      plIn.className = "kl-pub-list-inner";
+      var rows = pList.querySelectorAll(":scope > .pub-item");
+      for (var r = 0; r < rows.length; r++) plIn.appendChild(rows[r]);
+      plDr.appendChild(plIn);
+      pList.appendChild(plDr);
+    }
+    var secBodies = document.querySelectorAll(".kl-sec-body");
+    for (var s = 0; s < secBodies.length; s++) {
+      var sb = secBodies[s];
+      if (!sb.querySelector(":scope > .kl-sec-body-inner")) {
+        var sbIn = document.createElement("div");
+        sbIn.className = "kl-sec-body-inner";
+        while (sb.firstChild) sbIn.appendChild(sb.firstChild);
+        sb.appendChild(sbIn);
+      }
+      sb.classList.add("kl-sec-grid");
+    }
+    /* Immediately sleep canvases inside initially-closed drawers */
+    for (var k = 0; k < canvasTasks.length; k++) {
+      var tk = canvasTasks[k];
+      var ac = tk.el.closest && tk.el.closest(".kl-pub-acc");
+      var sc = tk.el.closest && tk.el.closest("section");
+      tk.drawerClosed = !!((ac && !ac.classList.contains("is-open")) || (sc && sc.classList.contains("is-collapsed")));
+    }
+  })();
+
   function kickCanvases() {
+    syncDrawerCanvasSleep();
     window.dispatchEvent(new Event("resize"));
-    requestAnimationFrame(function () { window.dispatchEvent(new Event("resize")); });
-    setTimeout(function () { window.dispatchEvent(new Event("resize")); }, 90);
+    requestAnimationFrame(function () {
+      syncAllLiquidPills(false);
+      window.dispatchEvent(new Event("resize"));
+    });
+    setTimeout(function () {
+      syncAllLiquidPills(false);
+      window.dispatchEvent(new Event("resize"));
+    }, 120);
   }
 
   var pubShowcase = document.getElementById("pub-showcase");
@@ -6547,14 +7094,10 @@
     sec.classList.toggle("is-collapsed", !!collapsed);
     var btn = document.querySelector('[data-sec-toggle="' + id + '"]');
     if (btn) btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    syncDrawerCanvasSleep();
     if (!collapsed) {
-      var body = sec.querySelector(".kl-sec-body");
-      if (body) {
-        body.classList.remove("is-anim");
-        void body.offsetWidth;
-        body.classList.add("is-anim");
-      }
       if (id === "publications" || id === "ai-crypto") kickCanvases();
+      else requestAnimationFrame(function () { syncAllLiquidPills(false); });
     }
   }
   window.__klSetSecCollapsed = setSectionCollapsed;
@@ -6572,7 +7115,18 @@
       var lbl = btn.querySelector(".kl-acc-label");
       if (lbl) lbl.textContent = isOpen ? "Hide Demo" : "Demo";
     }
-    if (isOpen) kickCanvases();
+    syncDrawerCanvasSleep();
+    if (isOpen) {
+      for (var ci = 0; ci < canvasTasks.length; ci++) {
+        if (card.contains(canvasTasks[ci].el)) {
+          canvasTasks[ci].visible = true;
+          canvasTasks[ci].drawerClosed = false;
+        }
+      }
+      var tabs = card.querySelectorAll(".kl-plate-tabs, .kl-seg-group");
+      for (var ti = 0; ti < tabs.length; ti++) syncLiquidGroup(tabs[ti], true);
+      kickCanvases();
+    }
   }
 
   function syncPubShowcaseBorders() {
@@ -6596,6 +7150,8 @@
     if (persist !== false) pubListExpanded = isExp;
     pubList.classList.toggle("is-collapsed", !isExp);
     if (pubListToggle) pubListToggle.setAttribute("aria-expanded", isExp ? "true" : "false");
+    syncDrawerCanvasSleep();
+    if (isExp) kickCanvases();
   }
 
   document.addEventListener("click", function (ev) {
@@ -6609,7 +7165,7 @@
     }
     var accRow = ev.target.closest && ev.target.closest("[data-acc-toggle]");
     if (accRow) {
-      if (ev.target.closest("a, .kl-cite-btn, .kl-details")) return;
+      if (ev.target.closest("a, .kl-cite-btn, .kl-details, [data-rsa-vec]")) return;
       var rid = accRow.getAttribute("data-acc-toggle");
       var rcard = document.getElementById(rid);
       if (rcard) setPubAccOpen(rid, !rcard.classList.contains("is-open"));
@@ -6654,13 +7210,13 @@
       setSectionCollapsed("publications", false);
     }
     var bare = sel.charAt(0) === "#" ? sel.slice(1) : sel;
+    if (pubListIds.indexOf(bare) !== -1) setPubListExpanded(true, true);
     if (pubAccIds.indexOf(bare) !== -1) setPubAccOpen(bare, true);
     if (sel === "#vis-ai-01") setPubAccOpen("pub-tii", true);
     if (sel === "#vis-pub-01") setPubAccOpen("pub-01", true);
     if (sel === "#vis-pub-02") setPubAccOpen("pub-02", true);
     if (sel === "#vis-pub-05") setPubAccOpen("pub-05", true);
     if (sel === "#vis-ai-02") setPubAccOpen("pub-colm", true);
-    if (pubListIds.indexOf(bare) !== -1) setPubListExpanded(true, true);
     if (sel === "#ai-crypto" || sel.indexOf("#tech-report") === 0) setSectionCollapsed("ai-crypto", false);
     if (sel === "#competitions") setSectionCollapsed("competitions", false);
     if (sel === "#problem-setting") setSectionCollapsed("problem-setting", false);
@@ -6693,6 +7249,12 @@
   };
 
   document.addEventListener("click", function (ev) {
+    var pillar = ev.target.closest && ev.target.closest("[data-pillar-track]");
+    if (pillar) {
+      var pTrack = pillar.getAttribute("data-pillar-track");
+      var matchTab = document.querySelector('.pub-tab[data-track="' + pTrack + '"]');
+      if (matchTab) matchTab.click();
+    }
     var a = ev.target.closest && ev.target.closest('a[href^="#"]');
     if (!a) return;
     var href = a.getAttribute("href");
@@ -6706,11 +7268,19 @@
       setSectionCollapsed("publications", false);
       if (pubShowcase) pubShowcase.setAttribute("data-view", tr);
       for (var k = 0; k < pubTabs.length; k++) pubTabs[k].classList.toggle("active", pubTabs[k] === this);
-      var showVis = 0, listVis = 0;
+      syncLiquidGroup(this.closest(".kl-seg-group"), false);
+      var showVis = 0, listVis = 0, staggerIdx = 0;
       for (var m = 0; m < pubItems.length; m++) {
         var tracks = (pubItems[m].getAttribute("data-tracks") || "").split(/\s+/);
         var show = (tr === "all") || tracks.indexOf(tr) !== -1;
         pubItems[m].classList.toggle("kl-hidden", !show);
+        if (show) {
+          pubItems[m].classList.remove("kl-row-enter");
+          void pubItems[m].offsetWidth;
+          pubItems[m].style.setProperty("--row-d", Math.min(staggerIdx, 8) * 22 + "ms");
+          pubItems[m].classList.add("kl-row-enter");
+          staggerIdx++;
+        }
         if (show && pubShowcase && pubShowcase.contains(pubItems[m])) showVis++;
         if (show && pubList && pubList.contains(pubItems[m])) listVis++;
       }
@@ -6845,7 +7415,7 @@
       var item = visible[k];
       var newYear = (item.y !== prevY);
       prevY = item.y;
-      html += '<div class="kl-comp-row' + (newYear ? ' is-year-start' : '') + (item.emph ? ' is-emph' : '') + '">'
+      html += '<div class="kl-comp-row kl-row-enter' + (newYear ? ' is-year-start' : '') + (item.emph ? ' is-emph' : '') + '" style="--row-d:' + (Math.min(k, 10) * 18) + 'ms">'
         + '<span class="kl-mono kl-comp-year' + (newYear ? '' : ' is-repeat') + '">' + item.y + '</span>'
         + '<span class="kl-standing ' + (standingTone[item.tone] || "is-blue") + '">' + item.r + '</span>'
         + '<div class="kl-comp-main"><span class="kl-comp-title">' + item.title + '</span>'
@@ -6873,6 +7443,7 @@
   var compTabs = document.querySelectorAll(".comp-tab");
   function syncCompTabs(cat) {
     for (var j = 0; j < compTabs.length; j++) compTabs[j].classList.toggle("active", compTabs[j].getAttribute("data-cat") === cat);
+    if (compTabs[0]) syncLiquidGroup(compTabs[0].closest(".kl-seg-group"), false);
   }
   for (var ct = 0; ct < compTabs.length; ct++) {
     compTabs[ct].addEventListener("click", function () {
@@ -6952,7 +7523,7 @@
       }
       if (rcat === "all" && !roleGrpOpen[a.grp]) continue;
       var lHtml = roleLogoHtml(a.logo);
-      aHtml += '<div class="kl-auth-row">'
+      aHtml += '<div class="kl-auth-row kl-row-enter" style="--row-d:' + (Math.min(ai, 10) * 18) + 'ms">'
         + '<span class="kl-mono kl-comp-year">' + a.y + '</span>'
         + '<span class="kl-standing ' + (standingTone[a.tone] || "is-blue") + '">' + a.r + '</span>'
         + '<div class="kl-comp-main"><span class="kl-comp-title-wrap">' + lHtml + '<span class="kl-comp-title">' + a.title + '</span></span>'
@@ -6973,6 +7544,7 @@
   var roleTabs = document.querySelectorAll(".role-tab");
   function syncRoleTabs(rc) {
     for (var j = 0; j < roleTabs.length; j++) roleTabs[j].classList.toggle("active", roleTabs[j].getAttribute("data-rcat") === rc);
+    if (roleTabs[0]) syncLiquidGroup(roleTabs[0].closest(".kl-seg-group"), false);
   }
   for (var rt = 0; rt < roleTabs.length; rt++) {
     roleTabs[rt].addEventListener("click", function () {
@@ -6985,42 +7557,43 @@
   }
   renderAuthoring("all");
 
-  /* 19. WRITEUPS & TECHNICAL ARCHIVE */
+  /* 19. WRITEUPS & TECHNICAL ARCHIVE (clean root-relative paths for seamless browsing) */
   var posts = [
-    { d: "2025-03-19", tag: "RLWE Gadget · 0 Solves", title: "KalmarCTF 2025 · Laconic (0 solves)", url: "https://d33b4t0.com/laconic/", cat: "pqc", feat: true },
-    { d: "2025-01-14", tag: "SUCTF 1st Blood", title: "Timing Attacks in CTF (CSIDH & AES)", url: "https://d33b4t0.com/Recording%20of%20Timing%20Attack%20in%20CTF/", cat: "pqc", feat: true },
-    { d: "2025-01-01", tag: "Annual Review", title: "2024 Summary", url: "https://d33b4t0.com/2024Summary/", cat: "annual", feat: true },
-    { d: "2024-11-24", tag: "Legendre PRF · BKZ HNP", title: "SECCON 2024 · seqr (5 solves)", url: "https://d33b4t0.com/SECCON2024_seqr_wp/", cat: "pqc", feat: true },
-    { d: "2024-01-02", tag: "Annual Review", title: "2023 年度总结", url: "https://d33b4t0.com/2023summary/", cat: "annual", feat: false },
-    { d: "2023-09-25", tag: "Frobenius Automorphism", title: "vsCTF 2023 · FlagHash (4 solves)", url: "https://d33b4t0.com/vsctf2023FlagHash/", cat: "pqc", feat: true },
-    { d: "2023-09-10", tag: "Lattice & Algebraic", title: "HITCON CTF 2023 · Crypto Writeups", url: "https://d33b4t0.com/HITCON2023Crypto/", cat: "pqc", feat: false },
-    { d: "2023-02-07", tag: "Public-Key", title: "DiceCTF · Crypto Writeups", url: "https://d33b4t0.com/DiceCTF_writeups/", cat: "pqc", feat: false },
-    { d: "2022-05-09", tag: "Ring-LWE & Coppersmith", title: "Mini-L CTF 2022 · Official Crypto Writeups", url: "https://d33b4t0.com/Official_Writeups_of_Crypto_Chals_in_Mini_L_CTF_2022/", cat: "pqc", feat: true },
-    { d: "2022-04-13", tag: "ECC & RSA", title: "Securinets Quals 2022 · Crypto Writeup", url: "https://d33b4t0.com/Securinets2022-wp/", cat: "all", feat: false },
-    { d: "2022-03-08", tag: "Coppersmith & Lattice", title: "D^3CTF 2022 · d3equivalent", url: "https://d33b4t0.com/D3CTF2022equivalent/", cat: "pqc", feat: false },
-    { d: "2022-03-07", tag: "Protocol", title: "D^3CTF 2022 · P2DPI", url: "https://d33b4t0.com/D-CTF2022P2DPI/", cat: "all", feat: false },
-    { d: "2021-11-22", tag: "CTF Writeup", title: "Donghua Cup 2021 · Crypto Writeups", url: "https://d33b4t0.com/WriteUps_on_crypto_problems_in_%E4%B8%9C%E5%8D%8E%E6%9D%AF_2021/", cat: "all", feat: false },
-    { d: "2021-09-21", tag: "Signature Forgery", title: "HMGCTF 2021 · babyForgery", url: "https://d33b4t0.com/HMGCTF2021babyForgery/", cat: "all", feat: false },
-    { d: "2021-08-30", tag: "Symmetric & Public-Key", title: "WMCTF 2021 · Crypto Writeups", url: "https://d33b4t0.com/WMCTF2021/", cat: "all", feat: false },
-    { d: "2021-05-01", tag: "Team Notes", title: "H4n53r TEAM Crypto Notes", url: "https://d33b4t0.com/H4n53r-TEAM/", cat: "all", feat: false },
-    { d: "2021-04-11", tag: "RSA & Lattice", title: "HFCTF 2021 · Crypto Writeups", url: "https://d33b4t0.com/HFCTF2021Crypto/", cat: "all", feat: false },
-    { d: "2021-04-04", tag: "CTF Writeup", title: "MRCTF 2021 · Crypto Writeups", url: "https://d33b4t0.com/MRCTF2021WP/", cat: "all", feat: false }
+    { d: "2025-03-19", tag: "RLWE Gadget · 0 Solves", title: "KalmarCTF 2025 · Laconic (0 solves)", url: "/laconic/", cat: "pqc", feat: true },
+    { d: "2025-01-14", tag: "SUCTF 1st Blood", title: "Timing Attacks in CTF (CSIDH & AES)", url: "/Recording%20of%20Timing%20Attack%20in%20CTF/", cat: "pqc", feat: true },
+    { d: "2025-01-01", tag: "Annual Review", title: "2024 Summary", url: "/2024Summary/", cat: "annual", feat: true },
+    { d: "2024-11-24", tag: "Legendre PRF · BKZ HNP", title: "SECCON 2024 · seqr (5 solves)", url: "/SECCON2024_seqr_wp/", cat: "pqc", feat: true },
+    { d: "2024-01-02", tag: "Annual Review", title: "2023 年度总结", url: "/2023summary/", cat: "annual", feat: false },
+    { d: "2023-09-25", tag: "Frobenius Automorphism", title: "vsCTF 2023 · FlagHash (4 solves)", url: "/vsctf2023FlagHash/", cat: "pqc", feat: true },
+    { d: "2023-09-10", tag: "Lattice & Algebraic", title: "HITCON CTF 2023 · Crypto Writeups", url: "/HITCON2023Crypto/", cat: "pqc", feat: false },
+    { d: "2023-02-07", tag: "Public-Key", title: "DiceCTF · Crypto Writeups", url: "/DiceCTF_writeups/", cat: "pqc", feat: false },
+    { d: "2022-05-09", tag: "Ring-LWE & Coppersmith", title: "Mini-L CTF 2022 · Official Crypto Writeups", url: "/Official_Writeups_of_Crypto_Chals_in_Mini_L_CTF_2022/", cat: "pqc", feat: true },
+    { d: "2022-04-13", tag: "ECC & RSA", title: "Securinets Quals 2022 · Crypto Writeup", url: "/Securinets2022-wp/", cat: "all", feat: false },
+    { d: "2022-03-08", tag: "Coppersmith & Lattice", title: "D^3CTF 2022 · d3equivalent", url: "/D3CTF2022equivalent/", cat: "pqc", feat: false },
+    { d: "2022-03-07", tag: "Protocol", title: "D^3CTF 2022 · P2DPI", url: "/D-CTF2022P2DPI/", cat: "all", feat: false },
+    { d: "2021-11-22", tag: "CTF Writeup", title: "Donghua Cup 2021 · Crypto Writeups", url: "/WriteUps_on_crypto_problems_in_%E4%B8%9C%E5%8D%8E%E6%9D%AF_2021/", cat: "all", feat: false },
+    { d: "2021-09-21", tag: "Signature Forgery", title: "HMGCTF 2021 · babyForgery", url: "/HMGCTF2021babyForgery/", cat: "all", feat: false },
+    { d: "2021-08-30", tag: "Symmetric & Public-Key", title: "WMCTF 2021 · Crypto Writeups", url: "/WMCTF2021/", cat: "all", feat: false },
+    { d: "2021-05-01", tag: "Team Notes", title: "H4n53r TEAM Crypto Notes", url: "/H4n53r-TEAM/", cat: "all", feat: false },
+    { d: "2021-04-11", tag: "RSA & Lattice", title: "HFCTF 2021 · Crypto Writeups", url: "/HFCTF2021Crypto/", cat: "all", feat: false },
+    { d: "2021-04-04", tag: "CTF Writeup", title: "MRCTF 2021 · Crypto Writeups", url: "/MRCTF2021WP/", cat: "all", feat: false }
   ];
 
   var postsGrid = document.getElementById("posts-grid");
   function renderPosts(pcat) {
     if (!postsGrid) return;
-    var html = "";
+    var html = "", visK = 0;
     for (var i = 0; i < posts.length; i++) {
       var p = posts[i];
       if (pcat === "featured" && !p.feat) continue;
       if (pcat === "pqc" && p.cat !== "pqc") continue;
       if (pcat === "annual" && p.cat !== "annual") continue;
-      html += '<a href="' + p.url + '" target="_blank" rel="noopener" class="kl-post-card">'
+      html += '<a href="' + p.url + '" class="kl-post-card kl-row-enter" style="--row-d:' + (Math.min(visK, 10) * 20) + 'ms">'
         + '<div class="kl-post-meta"><span class="kl-mono kl-post-date">' + p.d + '</span>'
         + '<span class="kl-tag kl-tag-blue">' + p.tag + '</span></div>'
         + '<div class="kl-post-title-row"><h3 class="kl-post-title">' + p.title + '</h3>'
-        + '<span class="kl-post-arrow" aria-hidden="true">↗</span></div></a>';
+        + '<span class="kl-post-arrow" aria-hidden="true">→</span></div></a>';
+      visK++;
     }
     postsGrid.innerHTML = html;
   }
@@ -7030,11 +7603,21 @@
     postTabs[x].addEventListener("click", function () {
       var pc = this.getAttribute("data-pcat");
       for (var y = 0; y < postTabs.length; y++) postTabs[y].classList.toggle("active", postTabs[y] === this);
+      syncLiquidGroup(this.closest(".kl-seg-group"), false);
       if (typeof window.__klSetSecCollapsed === "function") window.__klSetSecCollapsed("posts", false);
       renderPosts(pc);
     });
   }
   renderPosts("featured");
+
+  /* Sync liquid pills on load, resize, and clicks */
+  syncAllLiquidPills(true);
+  window.addEventListener("load", function () { syncAllLiquidPills(true); });
+  window.addEventListener("resize", function () { syncAllLiquidPills(true); });
+  document.addEventListener("click", function (ev) {
+    var seg = ev.target && ev.target.closest && ev.target.closest(".kl-seg-group, .kl-plate-tabs");
+    if (seg) requestAnimationFrame(function () { syncLiquidGroup(seg, false); });
+  });
 
   var scrollBeam = document.getElementById("kl-scroll-beam");
   window.addEventListener("scroll", function () {
@@ -7058,7 +7641,7 @@
         tone: i % 3
       });
     }
-    var ptr = { on: false, x: 0.5, y: 0.5 };
+    var ptr = { on: false, w: 0, x: 0.5, y: 0.5, sx: 0.5, sy: 0.5 };
     if (heroEl) {
       heroEl.addEventListener("pointerenter", function () { ptr.on = true; });
       heroEl.addEventListener("pointerleave", function () { ptr.on = false; });
@@ -7075,19 +7658,24 @@
       var ctx = t.ctx, w = t.w, h = t.h;
       ctx.clearRect(0, 0, w, h);
 
+      /* Smooth cursor engagement & position so background nodes NEVER snap on enter/leave */
+      ptr.w = dampVal(ptr.w, ptr.on ? 1 : 0, 4.2);
+      ptr.sx = dampVal(ptr.sx, ptr.x, 6.2);
+      ptr.sy = dampVal(ptr.sy, ptr.y, 6.2);
+
       var maxDist = Math.min(138, Math.max(88, w * 0.13));
-      var px = ptr.x * w, py = ptr.y * h;
+      var px = ptr.sx * w, py = ptr.sy * h;
       var pts = [];
 
       for (var i = 0; i < nodes.length; i++) {
         var n = nodes[i];
-        var x = ((n.x + now * n.vx * 18) % 1 + 1) % 1;
-        var y = ((n.y + now * n.vy * 18) % 1 + 1) % 1;
-        if (ptr.on) {
-          x += (ptr.x - 0.5) * 0.02 * (n.tone === 0 ? 1 : -0.6);
-          y += (ptr.y - 0.5) * 0.02 * (n.tone === 1 ? 1 : -0.6);
-        }
-        pts.push({ x: x * w, y: y * h, tone: n.tone });
+        var ux = ((n.x + now * n.vx * 14) % 1 + 1) % 1;
+        var uy = ((n.y + now * n.vy * 14) % 1 + 1) % 1;
+        /* Soft boundary wrap fade so wrapping nodes never pop lines */
+        var edgeFade = Math.pow(Math.sin(Math.PI * clamp(ux, 0.01, 0.99)) * Math.sin(Math.PI * clamp(uy, 0.01, 0.99)), 0.32);
+        var x = ux + ptr.w * (ptr.sx - 0.5) * 0.018 * (n.tone === 0 ? 1 : -0.6);
+        var y = uy + ptr.w * (ptr.sy - 0.5) * 0.018 * (n.tone === 1 ? 1 : -0.6);
+        pts.push({ x: x * w, y: y * h, tone: n.tone, fade: edgeFade });
       }
 
       ctx.save();
@@ -7099,9 +7687,10 @@
           var d = Math.hypot(pa.x - pb.x, pa.y - pb.y);
           if (d < maxDist) {
             var prox = 1 - d / maxDist;
-            var nearPtr = ptr.on ? clamp(1 - Math.hypot((pa.x + pb.x) * 0.5 - px, (pa.y + pb.y) * 0.5 - py) / 210, 0, 1) : 0;
+            var pairFade = Math.min(pa.fade, pb.fade);
+            var nearPtr = ptr.w * clamp(1 - Math.hypot((pa.x + pb.x) * 0.5 - px, (pa.y + pb.y) * 0.5 - py) / 210, 0, 1);
             ctx.strokeStyle = nearPtr > 0.25 ? pal.teal : pal.blue;
-            ctx.globalAlpha = (pal.dark ? 0.13 : 0.10) * prox + nearPtr * (pal.dark ? 0.18 : 0.13);
+            ctx.globalAlpha = ((pal.dark ? 0.13 : 0.10) * prox + nearPtr * (pal.dark ? 0.18 : 0.13)) * pairFade;
             ctx.beginPath();
             ctx.moveTo(pa.x, pa.y);
             ctx.lineTo(pb.x, pb.y);
@@ -7112,10 +7701,10 @@
 
       for (var k = 0; k < pts.length; k++) {
         var pk = pts[k];
-        var near = ptr.on ? clamp(1 - Math.hypot(pk.x - px, pk.y - py) / 180, 0, 1) : 0;
+        var near = ptr.w * clamp(1 - Math.hypot(pk.x - px, pk.y - py) / 180, 0, 1);
         var col = pk.tone === 0 ? pal.blue : (pk.tone === 1 ? pal.teal : pal.gold);
         ctx.fillStyle = col;
-        ctx.globalAlpha = (pal.dark ? 0.34 : 0.26) + near * 0.45;
+        ctx.globalAlpha = ((pal.dark ? 0.34 : 0.26) + near * 0.45) * pk.fade;
         ctx.beginPath();
         ctx.arc(pk.x, pk.y, 1.55 + near * 1.4, 0, Math.PI * 2);
         ctx.fill();
@@ -7224,16 +7813,17 @@
   }
 
   var cmdItems = [
-    { label: "Expand All Sections & Lists", meta: "Full View", run: function () {
+    { label: "Expand All Sections & Interactive Demos", meta: "Full View", run: function () {
       if (typeof window.__klSetAllFold === "function") window.__klSetAllFold(true);
-      showToast("Expanded all sections & lists");
+      showToast("Expanded all sections & demos");
     } },
     { label: "Collapse to Compact View", meta: "Overview", run: function () {
       if (typeof window.__klSetAllFold === "function") window.__klSetAllFold(false);
       showToast("Collapsed to compact view");
     } },
-    { label: "Switch All Simulations: Attack / Optimized", meta: "5 Canvases", run: function () { setAllSimModes(1); } },
-    { label: "Switch All Simulations: Baseline", meta: "Compare", run: function () { setAllSimModes(0); } },
+    { label: "Switch All 5 Demos: Attack / Optimized", meta: "5 Canvases", run: function () { setAllSimModes(1); } },
+    { label: "Switch All 5 Demos: Baseline", meta: "Compare", run: function () { setAllSimModes(0); } },
+    { label: "Open Interactive Crypto Playground (Something)", meta: "3 Toys", run: function () { window.location.href = "/something/"; } },
     { label: "Toggle Light / Dark Theme", meta: "Theme", run: function () {
       var tb = document.getElementById("kl-theme-toggle");
       if (tb) tb.click();
@@ -7243,7 +7833,7 @@
         document.body.setAttribute("data-current-color-scheme", cur);
       }
     } },
-    { label: "01 · Fig. 1 · TII McEliece Key Recovery", meta: "MiniMax", run: function () { jumpToSel("#pub-tii"); } },
+    { label: "01 · Fig. 1 · TII McEliece Key Recovery", meta: "43,400× · 94 Keys", run: function () { jumpToSel("#pub-tii"); } },
     { label: "01 · TII McEliece · Jump to TII-250 (Route A 1st)", meta: "6.59×", run: function () {
       jumpToSel("#pub-tii");
       var jb = document.querySelector('.wafer-jump[data-die="93"]');
@@ -7261,15 +7851,15 @@
     } },
     { label: "02 · Fig. 2 · IRS Lattice Signature Fault Attacks", meta: "1st Author", run: function () { jumpToSel("#pub-01"); } },
     { label: "03 · Fig. 3 · MentHE Amortized Bootstrapping", meta: "ASIACRYPT 26", run: function () { jumpToSel("#pub-02"); } },
-    { label: "04 · Fig. 4 · LtHash Two-Bit Lifting Attack", meta: "ePrint 2026", run: function () { jumpToSel("#pub-05"); } },
-    { label: "05 · Fig. 5 · COLM-0 Cross-IV Block-Splice Forgery", meta: "Co-1st Author", run: function () { jumpToSel("#pub-colm"); } },
+    { label: "04 · Fig. 4 · LtHash Two-Bit Lifting Attack", meta: "Solana SIMD-0215", run: function () { jumpToSel("#pub-05"); } },
+    { label: "05 · Fig. 5 · COLM-0 Cross-IV Block-Splice Forgery", meta: "CAESAR Winner", run: function () { jumpToSel("#pub-colm"); } },
     { label: "06 · DyadocHE: Power-of-Two Amortized FHEW", meta: "ePrint 26/3321", run: function () { jumpToSel("#pub-09"); } },
     { label: "07 · CoSPAR: Sparse-Secret Amortized FHEW", meta: "ePrint 26/3317", run: function () { jumpToSel("#pub-10"); } },
-    { label: "08 · Compact-Key GPU FHEW", meta: "ePrint 26/3148", run: function () { jumpToSel("#pub-07"); } },
+    { label: "08 · Compact-Key GPU FHEW (RTX 5090)", meta: "ePrint 26/3148", run: function () { jumpToSel("#pub-07"); } },
     { label: "09 · Small Private Exponent RSA", meta: "ICICS 2026", run: function () { jumpToSel("#pub-06"); } },
-    { label: "10 · Tokareva Bent Sum Counterexample", meta: "MathWorld · Lean 4", run: function () { jumpToSel("#pub-04"); } },
+    { label: "10 · Tokareva Bent Sum Counterexample", meta: "Lean 4 · MathWorld", run: function () { jumpToSel("#pub-04"); } },
     { label: "11 · Ongoing Work on Lattice Cryptanalysis (LWE)", meta: "1st Author", run: function () { jumpToSel("#pub-03"); } },
-    { label: "12 · RSA 算法分析进展", meta: "综述", run: function () { jumpToSel("#pub-08"); } },
+    { label: "12 · RSA 算法分析进展", meta: "第一作者 · 综述", run: function () { jumpToSel("#pub-08"); } },
     { label: "Tech Report · Practical Cryptanalysis (MiniMax)", meta: "English", run: function () { jumpToSel("#tech-report-colm"); } },
     { label: "Tech Report · MiniMax-M4", meta: "arXiv:2612.11484", run: function () { jumpToSel("#tech-report-m4"); } },
     { label: "Competitions (32 Records)", meta: "Section 03", run: function () { jumpToSel("#competitions"); } },

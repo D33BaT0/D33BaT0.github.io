@@ -170,6 +170,7 @@ hr,
 
 .content .highlight,
 .content > pre {
+  position: relative;
   overflow-x: auto;
   overflow-y: hidden;
   background-color: var(--kl-surface);
@@ -177,6 +178,53 @@ hr,
   border-radius: 12px;
   box-shadow: var(--kl-shadow);
   max-width: calc(800px - 16px * 2);
+}
+
+.kl-code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px;
+  background: var(--kl-surface-2);
+  border-bottom: 1px solid var(--kl-rule);
+  font-family: var(--kl-font-mono);
+  font-size: 11.5px;
+  color: var(--kl-muted);
+  user-select: none;
+}
+
+.kl-code-lang {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 580;
+}
+
+.kl-code-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2.5px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--kl-rule-mid) !important;
+  background: var(--kl-surface);
+  color: var(--kl-fg-soft);
+  font-family: var(--kl-font-mono);
+  font-size: 11.5px;
+  font-weight: 540;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+}
+
+.kl-code-copy:hover {
+  border-color: var(--kl-accent) !important;
+  color: var(--kl-accent);
+  background: var(--kl-accent-soft);
+}
+
+.kl-code-copy.is-copied {
+  border-color: var(--kl-ok) !important;
+  color: var(--kl-ok);
+  background: var(--kl-ok-soft);
 }
 
 .content .highlight table,
@@ -464,4 +512,141 @@ body[data-current-color-scheme="dark"] .tags .icon {
   font-size: 17px;
   font-weight: 500;
   color: var(--kl-fg);
+}
+
+/* Reading Progress Beam & Post Metadata Pill */
+.kl-reading-beam {
+  position: fixed;
+  top: 48px;
+  left: 0;
+  height: 2px;
+  width: 0%;
+  z-index: 999;
+  background: linear-gradient(90deg, var(--kl-accent), var(--kl-teal));
+  pointer-events: none;
+  transition: width 0.08s linear;
+}
+
+.kl-post-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.kl-post-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--kl-surface-2);
+  border: 1px solid var(--kl-rule);
+  font-family: var(--kl-font-mono);
+  font-size: 12px;
+  color: var(--kl-muted);
+}
+
+/* Global Quick-Jump & Search Modal (Cmd+K fallback on subpages) */
+.kl-gcmd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 11vh 16px 24px;
+  background: rgba(15, 18, 24, 0.42);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kl-gcmd-backdrop.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.kl-gcmd-panel {
+  width: 100%;
+  max-width: 560px;
+  border-radius: 13px;
+  background: var(--kl-surface);
+  border: 1px solid var(--kl-rule-mid);
+  box-shadow: 0 22px 48px rgba(10, 14, 22, 0.24);
+  overflow: hidden;
+  transform: translateY(-8px) scale(0.985);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kl-gcmd-backdrop.is-open .kl-gcmd-panel {
+  transform: translateY(0) scale(1);
+}
+
+.kl-gcmd-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 15px;
+  border-bottom: 1px solid var(--kl-rule);
+}
+
+.kl-gcmd-input {
+  flex: 1;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--kl-fg);
+  font-family: var(--kl-font-sans);
+  font-size: 14.5px;
+}
+
+.kl-gcmd-esc {
+  padding: 2px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--kl-rule-mid);
+  background: var(--kl-surface-2);
+  color: var(--kl-muted);
+  font-family: var(--kl-font-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.kl-gcmd-list {
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.kl-gcmd-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--kl-fg);
+  font-family: var(--kl-font-sans);
+  font-size: 13.5px;
+  text-align: left;
+  text-decoration: none !important;
+  cursor: pointer;
+}
+
+.kl-gcmd-item:hover,
+.kl-gcmd-item.is-sel {
+  background: var(--kl-accent-soft);
+  color: var(--kl-accent) !important;
+}
+
+.kl-gcmd-meta {
+  font-family: var(--kl-font-mono);
+  font-size: 11.5px;
+  color: var(--kl-muted);
+  flex-shrink: 0;
 }

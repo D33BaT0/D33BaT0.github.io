@@ -687,7 +687,11 @@ body[data-current-color-scheme="dark"] .kl-logo-badge {
   background: var(--kl-surface);
   border: 1px solid var(--kl-rule-mid);
   box-shadow: 0 0 0 1px var(--kl-vitrine-edge) inset, 0 16px 34px -10px rgba(22, 25, 32, 0.22);
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.22s ease;
+  transition:
+    transform 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.32s ease,
+    border-color 0.24s ease;
 }
 
 .kl-portrait-frame:hover {
@@ -696,20 +700,50 @@ body[data-current-color-scheme="dark"] .kl-logo-badge {
   box-shadow: 0 0 0 1px var(--kl-vitrine-edge) inset, var(--kl-shadow-hover);
 }
 
+#hero-voronoi-stage.is-crystal-focus .kl-portrait-frame {
+  opacity: 0.08;
+  transform: scale(0.76);
+  pointer-events: none;
+}
+
+.kl-portrait-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--kl-muted);
+  text-align: center;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+
+.kl-voronoi-xray-btn {
+  appearance: none;
+  border: 1px solid var(--kl-rule-mid);
+  background: var(--kl-surface);
+  color: var(--kl-fg-soft);
+  font-family: var(--kl-font-sans);
+  font-size: 11.5px;
+  font-weight: 540;
+  padding: 1.5px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease, background 0.18s ease, transform 0.14s ease;
+}
+
+.kl-voronoi-xray-btn:hover,
+.kl-voronoi-xray-btn[aria-pressed="true"] {
+  border-color: var(--kl-teal);
+  color: var(--kl-teal);
+  background: var(--kl-teal-soft);
+}
+
 .kl-portrait-frame img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   border-radius: 18px;
   display: block;
-}
-
-.kl-portrait-caption {
-  font-size: 13px;
-  color: var(--kl-muted);
-  text-align: center;
-  white-space: nowrap;
-  letter-spacing: 0.01em;
 }
 
 /* 4-Column Hairline Research Index (I to IV) with Hover Accent Hairlines */
@@ -902,6 +936,8 @@ body[data-current-color-scheme="dark"] .kl-logo-badge {
 }
 
 .kl-seg-group {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   flex-wrap: wrap;
   max-width: 100%;
@@ -912,7 +948,31 @@ body[data-current-color-scheme="dark"] .kl-logo-badge {
   border: 1px solid var(--kl-rule);
 }
 
+.kl-liquid-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 6px;
+  background: var(--kl-surface);
+  box-shadow: 0 1px 3px rgba(22, 25, 32, 0.09), 0 0 0 1px var(--kl-rule);
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, width, height;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.18s ease;
+}
+
+.kl-plate-tabs > .kl-liquid-thumb {
+  border-radius: 999px;
+}
+
 .kl-seg-btn {
+  position: relative;
+  z-index: 1;
   border: 0;
   background: transparent;
   color: var(--kl-fg-soft);
@@ -922,7 +982,7 @@ body[data-current-color-scheme="dark"] .kl-logo-badge {
   border-radius: 6px;
   cursor: pointer;
   font-family: inherit;
-  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, transform 0.12s ease;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .kl-seg-btn:hover {
@@ -930,7 +990,7 @@ body[data-current-color-scheme="dark"] .kl-logo-badge {
 }
 
 .kl-seg-btn:active {
-  transform: scale(0.98);
+  transform: scale(0.975);
 }
 
 .kl-seg-btn.active {
@@ -938,6 +998,12 @@ body[data-current-color-scheme="dark"] .kl-logo-badge {
   color: var(--kl-accent);
   font-weight: 570;
   box-shadow: 0 1px 2px rgba(22, 25, 32, 0.08), 0 0 0 1px var(--kl-rule);
+}
+
+.kl-has-liquid > .kl-seg-btn.active,
+.kl-has-liquid > .kl-plate-tab.active {
+  background: transparent;
+  box-shadow: none;
 }
 
 @media (max-width: 520px) {
@@ -1308,6 +1374,8 @@ body[data-current-color-scheme="dark"] .kl-logo-badge {
 }
 
 .kl-plate-tabs {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -1320,6 +1388,8 @@ body[data-current-color-scheme="dark"] .kl-logo-badge {
 }
 
 .kl-plate-tab {
+  position: relative;
+  z-index: 1;
   border: 0;
   background: transparent;
   color: var(--kl-fg-soft);
@@ -1331,7 +1401,7 @@ body[data-current-color-scheme="dark"] .kl-logo-badge {
   font-family: inherit;
   line-height: 1.35;
   white-space: nowrap;
-  transition: background 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.16s ease, box-shadow 0.18s ease, transform 0.12s ease;
+  transition: background 0.18s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease, box-shadow 0.18s ease, transform 0.14s ease;
 }
 
 .kl-plate-tab:hover {
@@ -2559,12 +2629,28 @@ section.is-collapsed .kl-sec-toggle svg {
   transform: rotate(-90deg);
 }
 
-section.is-collapsed .kl-sec-body {
-  display: none;
+section .kl-sec-body.kl-sec-grid {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-section:not(.is-collapsed) .kl-sec-body.is-anim {
-  animation: klFoldReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+section .kl-sec-body-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+section.is-collapsed .kl-sec-body.kl-sec-grid {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+section.is-collapsed .kl-sec-body:not(.kl-sec-grid) {
+  display: none;
 }
 
 .kl-sec-summary-bar {
@@ -2696,7 +2782,27 @@ section.is-collapsed .kl-sec-summary-bar {
   border-bottom: 0;
 }
 
-.kl-pub-list.is-collapsed .kl-pub-row {
+.kl-pub-list-drawer {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 0.40s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.26s ease;
+}
+
+.kl-pub-list-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.kl-pub-list.is-collapsed .kl-pub-list-drawer {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.kl-pub-list.is-collapsed > .kl-pub-row {
   display: none;
 }
 
@@ -2813,7 +2919,7 @@ section.is-collapsed .kl-sec-summary-bar {
   transition: background 0.18s ease;
 }
 
-.kl-pub-acc:first-child {
+.kl-pub-showcase > .kl-pub-acc:first-child {
   border-top: 0;
 }
 
@@ -2892,16 +2998,38 @@ section.is-collapsed .kl-sec-summary-bar {
 }
 
 .kl-pub-acc-drawer {
-  display: none;
-  padding: 14px 18px 18px;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
   background: var(--kl-bg);
+  pointer-events: none;
+  transition:
+    grid-template-rows 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.30s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kl-acc-drawer-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.kl-acc-drawer-pad {
+  padding: 14px 18px 18px;
+  transform: translateY(-8px);
+  transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .kl-pub-acc.is-open > .kl-pub-acc-drawer {
-  display: block;
-  animation: klFoldIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  pointer-events: auto;
 }
 
+.kl-pub-acc.is-open > .kl-pub-acc-drawer .kl-acc-drawer-pad {
+  transform: translateY(0);
+}
+
+.kl-acc-drawer-pad > .kl-plate,
 .kl-pub-acc-drawer > .kl-plate {
   border: 1px solid var(--kl-rule);
   border-radius: 10px;
@@ -2939,14 +3067,227 @@ section.is-collapsed .kl-sec-summary-bar {
     justify-content: flex-start;
     padding-top: 2px;
   }
-  .kl-pub-acc-drawer {
+  .kl-acc-drawer-pad {
     padding: 10px 10px 14px;
   }
 }
 
 /* =========================================================================
-   11. V24 EDITORIAL SECTION LEAD NOTE
+   11. V24 EDITORIAL SECTION LEAD NOTE, INTUITION PLINTH & AI×CRYPTO ECHOES
    ========================================================================= */
+@keyframes klRowEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.kl-row-enter {
+  animation: klRowEnter 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--row-d, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kl-row-enter {
+    animation: none;
+  }
+  .kl-pub-acc-drawer,
+  .kl-acc-drawer-pad,
+  .kl-pub-list-drawer,
+  section .kl-sec-body.kl-sec-grid,
+  .kl-liquid-thumb {
+    transition: none;
+  }
+}
+
+/* Effortless 1-glance Impact Takeaway Badge on Paper Rows */
+.kl-impact-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2.5px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 560;
+  line-height: 1.38;
+  background: var(--kl-teal-soft);
+  color: var(--kl-teal);
+  border: 1px solid color-mix(in srgb, var(--kl-teal) 22%, transparent);
+}
+
+.kl-impact-badge.is-gold {
+  background: var(--kl-gold-soft);
+  color: var(--kl-gold);
+  border-color: color-mix(in srgb, var(--kl-gold) 24%, transparent);
+}
+
+.kl-impact-badge.is-blue {
+  background: var(--kl-accent-soft);
+  color: var(--kl-accent);
+  border-color: color-mix(in srgb, var(--kl-accent) 22%, transparent);
+}
+
+.kl-impact-badge.is-ok {
+  background: var(--kl-ok-soft);
+  color: var(--kl-ok);
+  border-color: color-mix(in srgb, var(--kl-ok) 22%, transparent);
+}
+
+/* 10-Second Plain-Language Intuition & Interactive Guide Strip inside Demo Drawers */
+.kl-intuition-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(220px, 1fr);
+  gap: 10px 18px;
+  margin-bottom: 11px;
+  padding: 11px 15px;
+  border-radius: 10px;
+  background: var(--kl-surface);
+  border: 1px solid var(--kl-rule);
+  box-shadow: 0 1px 2px rgba(22, 25, 32, 0.03);
+  font-size: 13.5px;
+  line-height: 1.56;
+  color: var(--kl-fg-soft);
+}
+
+.kl-intuition-col {
+  min-width: 0;
+}
+
+.kl-intuition-col + .kl-intuition-col {
+  padding-left: 16px;
+  border-left: 1px solid var(--kl-rule);
+}
+
+.kl-intuition-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--kl-font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--kl-teal);
+  margin-bottom: 3px;
+}
+
+.kl-intuition-col.is-try .kl-intuition-kicker {
+  color: var(--kl-accent);
+}
+
+.kl-intuition-card p {
+  margin: 0;
+}
+
+.kl-intuition-card strong {
+  color: var(--kl-fg);
+  font-weight: 600;
+}
+
+@media (max-width: 740px) {
+  .kl-intuition-card {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 10px 13px;
+  }
+  .kl-intuition-col + .kl-intuition-col {
+    padding-left: 0;
+    padding-top: 8px;
+    border-left: 0;
+    border-top: 1px solid var(--kl-rule);
+  }
+}
+
+/* Section 02: Verifier-Closed Cryptanalysis Agent Loop & Academic Echoes */
+.kl-vis-loop {
+  height: 166px;
+}
+
+@media (max-width: 639px) {
+  .kl-vis-loop {
+    height: 168px;
+  }
+}
+
+.kl-ai-loop-plate {
+  margin-bottom: 14px;
+  border-radius: 12px;
+  box-shadow: var(--kl-shadow);
+}
+
+.kl-echo-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.kl-echo-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: var(--kl-surface);
+  border: 1px solid var(--kl-rule);
+  box-shadow: 0 1px 2px rgba(22, 25, 32, 0.025);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.22s ease;
+}
+
+a.kl-echo-card:hover,
+.kl-echo-card:hover {
+  transform: translateY(-1.5px);
+  border-color: var(--kl-rule-mid);
+  box-shadow: var(--kl-shadow);
+}
+
+.kl-echo-inst {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-family: var(--kl-font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--kl-accent);
+}
+
+.kl-echo-card[data-tone="gold"] .kl-echo-inst { color: var(--kl-gold); }
+.kl-echo-card[data-tone="teal"] .kl-echo-inst { color: var(--kl-teal); }
+.kl-echo-card[data-tone="ok"] .kl-echo-inst { color: var(--kl-ok); }
+
+.kl-echo-who {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--kl-fg);
+  line-height: 1.3;
+}
+
+.kl-echo-note {
+  font-size: 12.5px;
+  line-height: 1.44;
+  color: var(--kl-muted);
+}
+
+@media (max-width: 860px) {
+  .kl-echo-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .kl-echo-grid {
+    grid-template-columns: 1fr;
+  }
+}
 .kl-sec-intro {
   margin: 0 0 14px;
   padding: 2px 0 2px 14px;

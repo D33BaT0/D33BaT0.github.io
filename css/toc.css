@@ -4,17 +4,74 @@
 
 .toc > p > a {
   color: var(--kl-fg-soft);
-  font-size: 14.5px;
+  font-size: 14px;
   text-decoration: none;
   display: inline-block;
-  padding: 6px 0 6px 14px;
+  padding: 5px 0 5px 14px;
   border-left: 1.5px solid var(--kl-rule-mid);
   transition: color 0.16s ease, border-color 0.16s ease;
 }
 
+.toc > p.is-sub > a {
+  padding-left: 26px;
+  font-size: 13px;
+  color: var(--kl-muted);
+}
+
 .toc > p > a:hover,
-.toc > p > a:focus-visible {
+.toc > p > a:focus-visible,
+.toc > p > a.is-active {
   color: var(--kl-accent);
   text-decoration: none;
   border-color: var(--kl-accent);
+}
+
+.toc > p > a.is-active {
+  font-weight: 580;
+}
+
+/* Desktop Sticky Marginalia Side TOC */
+.kl-side-toc {
+  display: none;
+}
+
+@media screen and (min-width: 1280px) {
+  .kl-side-toc {
+    display: block;
+    position: fixed;
+    top: 118px;
+    left: calc(50% + 420px);
+    width: 210px;
+    max-height: calc(100vh - 160px);
+    overflow-y: auto;
+    padding: 4px 8px 8px 0;
+    z-index: 40;
+  }
+
+  .kl-side-toc-title {
+    font-family: var(--kl-font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--kl-muted);
+    margin: 0 0 8px 14px;
+  }
+
+  .kl-side-toc .toc {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .kl-side-toc .toc > p > a {
+    font-size: 12.5px;
+    line-height: 1.38;
+    padding: 4px 0 4px 12px;
+  }
+
+  .kl-side-toc .toc > p.is-sub > a {
+    font-size: 12px;
+    padding-left: 22px;
+  }
 }
