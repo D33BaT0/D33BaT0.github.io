@@ -15,6 +15,62 @@
   margin-bottom: 30px;
 }
 
+.sc-hero-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px;
+}
+
+.sc-hero-main {
+  min-width: 0;
+}
+
+.sc-hero-emblem {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.sc-hero-emblem img {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  display: block;
+  opacity: 0.94;
+  filter: drop-shadow(0 6px 16px rgba(22, 25, 32, 0.09));
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+}
+
+.sc-hero-emblem:hover img {
+  opacity: 1;
+  transform: translateY(-2px) rotate(6deg) scale(1.035);
+}
+
+.sc-hero-emblem figcaption {
+  font-family: var(--kl-font-mono);
+  font-size: 10.5px;
+  font-weight: 550;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--kl-muted);
+  white-space: nowrap;
+}
+
+@media (max-width: 840px) {
+  .sc-hero-layout {
+    grid-template-columns: 1fr;
+  }
+  .sc-hero-emblem {
+    display: none;
+  }
+}
+
 .sc-kicker {
   display: inline-flex;
   align-items: center;
@@ -167,6 +223,120 @@
 
 .sc-card-body {
   padding: 16px 22px 20px;
+}
+
+/* 3-Column Archival Intuition + Nano Banana 3 Copperplate Vitrine Spread */
+.sc-card .kl-intuition-card.has-art-plate {
+  grid-template-columns: minmax(0, 1.46fr) minmax(0, 1.05fr) 216px;
+  align-items: stretch;
+  gap: 12px 18px;
+  margin-bottom: 13px;
+}
+
+.sc-art-plate {
+  margin: 0;
+  padding-left: 16px;
+  border-left: 1px solid var(--kl-rule);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sc-art-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 9px;
+  background: var(--kl-fig-bg);
+  border: 1px solid var(--kl-rule);
+  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  transition: border-color 0.22s ease, box-shadow 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sc-art-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sc-card:hover .sc-art-frame,
+.sc-art-plate:hover .sc-art-frame {
+  border-color: var(--kl-rule-mid);
+  box-shadow: 0 6px 16px -10px rgba(22, 25, 32, 0.18);
+}
+
+.sc-card[data-tone="blue"] .sc-art-plate:hover .sc-art-frame {
+  border-color: color-mix(in srgb, var(--kl-accent) 36%, var(--kl-rule-mid));
+}
+.sc-card[data-tone="teal"] .sc-art-plate:hover .sc-art-frame {
+  border-color: color-mix(in srgb, var(--kl-teal) 38%, var(--kl-rule-mid));
+}
+.sc-card[data-tone="gold"] .sc-art-plate:hover .sc-art-frame {
+  border-color: color-mix(in srgb, var(--kl-gold) 38%, var(--kl-rule-mid));
+}
+
+.sc-art-plate:hover .sc-art-frame img {
+  transform: translateY(-2px) scale(1.04);
+}
+
+.sc-art-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--kl-muted);
+  line-height: 1.25;
+}
+
+.sc-art-cap .kl-mono {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--kl-accent);
+}
+
+.sc-card[data-tone="teal"] .sc-art-cap .kl-mono { color: var(--kl-teal); }
+.sc-card[data-tone="gold"] .sc-art-cap .kl-mono { color: var(--kl-gold); }
+
+@media (max-width: 920px) and (min-width: 741px) {
+  .sc-card .kl-intuition-card.has-art-plate {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  }
+  .sc-art-plate {
+    grid-column: 1 / -1;
+    padding-left: 0;
+    padding-top: 10px;
+    border-left: 0;
+    border-top: 1px solid var(--kl-rule);
+    max-width: 260px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 740px) {
+  .sc-card .kl-intuition-card.has-art-plate {
+    grid-template-columns: 1fr;
+  }
+  .sc-art-plate {
+    padding-left: 0;
+    padding-top: 10px;
+    border-left: 0;
+    border-top: 1px solid var(--kl-rule);
+    max-width: 260px;
+    width: 100%;
+    margin: 2px auto 0;
+  }
 }
 
 .sc-stage-wrap {

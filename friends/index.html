@@ -54,7 +54,7 @@
   
   
   
-<link rel="stylesheet" href="/css/post.css">
+<link rel="stylesheet" href="/css/post.css?v=20261226d">
 
   
   
@@ -66,6 +66,29 @@
 <meta name="generator" content="Hexo 6.3.0"><link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..600&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
+<script>
+window.__klAvatarFallback = function (img) {
+  if (!img) return;
+  var name = (img.getAttribute("alt") || "?").trim();
+  var ch = Array.from(name.replace(/^[^A-Za-z0-9\u4e00-\u9fff]+/, "") || name)[0] || "?";
+  ch = ch.toUpperCase();
+  var h = 0;
+  for (var i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  var palettes = [
+    ["#1e40af", "#eef2ff", "#c7d2fe"],
+    ["#0f6e66", "#ecfdf5", "#99f6e4"],
+    ["#9a5b13", "#fef3c7", "#fde68a"]
+  ];
+  var p = palettes[h % palettes.length];
+  var svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 160 160\">"
+    + "<rect width=\"160\" height=\"160\" fill=\"" + p[1] + "\"/>"
+    + "<circle cx=\"80\" cy=\"80\" r=\"54\" fill=\"none\" stroke=\"" + p[2] + "\" stroke-width=\"2\"/>"
+    + "<circle cx=\"80\" cy=\"80\" r=\"46\" fill=\"none\" stroke=\"" + p[0] + "\" stroke-opacity=\"0.28\" stroke-width=\"1\"/>"
+    + "<text x=\"80\" y=\"83\" text-anchor=\"middle\" dominant-baseline=\"central\" font-family=\"Newsreader, Georgia, Noto Serif SC, serif\" font-size=\"44\" font-weight=\"600\" fill=\"" + p[0] + "\">"
+    + ch.replace(/[<>&\"]/g, "") + "</text></svg>";
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+};
+</script>
 </head>
     <body
         data-color-scheme="auto"
@@ -119,7 +142,7 @@
             
             
             
-            <a class="nav-item nav-item-search nav-item-icon" href="/search" target="_blank" aria-label="Search">&nbsp;</a>
+            <a class="nav-item nav-item-search nav-item-icon" href="/search" aria-label="Search">&nbsp;</a>
             
             
         </div>
@@ -127,28 +150,28 @@
 </nav>
         
 <article class="post">
-    <div class="meta">
-        
-
-        
-        <div class="date" id="date">
-            <span>March</span>
-            <span>19,</span>
-            <span>2025</span>
+    <div class="meta kl-subpage-meta">
+        <div class="kl-subpage-meta-text">
+            <div class="date" id="date">
+                <span>March</span>
+                <span>19,</span>
+                <span>2025</span>
+            </div>
+            <h2 class="title">Links</h2>
         </div>
-        
-
-        <h2 class="title">Links</h2>
+        <figure class="kl-subpage-art" aria-hidden="true">
+            <img src="/img/art/subpage-friends.png" alt="" width="640" height="400" decoding="async" />
+        </figure>
     </div>
 
     <div class="divider"></div>
 
     <div class="content">
-        <h2 id="Friends"><a href="#Friends" class="headerlink" title="Friends"></a>Organizations</h2><div class="card-grid">
+        <h2 id="Organizations"><a href="#Organizations" class="headerlink" title="Organizations"></a>Organizations</h2><div class="card-grid">
 
   <div class="card">
     <div class="cover-img">
-        <img src="https://l.xdsec.org/usr/uploads/2020/07/3735897771.png" alt="L-Team" >
+        <img src="https://l.xdsec.org/usr/uploads/2020/07/3735897771.png" alt="L-Team" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">L-Team</p>
@@ -163,7 +186,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="https://xdsec.org/images/logo-mini.svg" alt="XDSEC" >
+        <img src="https://xdsec.org/images/logo-mini.svg" alt="XDSEC" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">XDSEC</p>
@@ -178,7 +201,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="https://r3kapig.com/assets/img/logo.png" alt="r3kapig" >
+        <img src="https://r3kapig.com/assets/img/logo.png" alt="r3kapig" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">r3kapig</p>
@@ -200,7 +223,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=860551974&s=160" alt="Dawn_Whisper" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=860551974&s=160" alt="Dawn_Whisper" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">Dawn_Whisper</p>
@@ -216,7 +239,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=2218827807&s=160" alt="eeee" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=2218827807&s=160" alt="eeee" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">eeee</p>
@@ -232,7 +255,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=2466811523&s=160" alt="scr1pt" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=2466811523&s=160" alt="scr1pt" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">scr1pt</p>
@@ -248,7 +271,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=2245998470&s=160" alt="烨" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=2245998470&s=160" alt="烨" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">烨</p>
@@ -264,7 +287,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=2230479486&s=160" alt="P.Z" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=2230479486&s=160" alt="P.Z" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">P.Z</p>
@@ -280,7 +303,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=197651703&s=160" alt="moonflower" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=197651703&s=160" alt="moonflower" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">moonflower</p>
@@ -296,7 +319,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=79475432&s=160" alt="Dem0" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=79475432&s=160" alt="Dem0" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">Dem0</p>
@@ -312,7 +335,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=1910645327&s=160" alt="Korey0sh1" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1910645327&s=160" alt="Korey0sh1" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">Korey0sh1</p>
@@ -328,7 +351,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=957685226&s=160" alt="evo1ution" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=957685226&s=160" alt="evo1ution" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">evo1ution</p>
@@ -344,7 +367,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=206057404&s=160" alt="crazyman_army" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=206057404&s=160" alt="crazyman_army" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">crazyman</p>
@@ -360,7 +383,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=1937126974&s=160" alt="Tel" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1937126974&s=160" alt="Tel" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">Tel</p>
@@ -376,7 +399,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=1339511065&s=160" alt="s0rry" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1339511065&s=160" alt="s0rry" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">s0rry</p>
@@ -392,7 +415,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=2292797302&s=160" alt="Boogipop" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=2292797302&s=160" alt="Boogipop" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">Boogipop</p>
@@ -409,7 +432,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=1976818806&s=160" alt="csome" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1976818806&s=160" alt="csome" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">csome</p>
@@ -426,7 +449,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=1615197422&s=160" alt="sh1kaku" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1615197422&s=160" alt="sh1kaku" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">sh1kaku</p>
@@ -443,7 +466,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=840712443&s=160" alt="rec" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=840712443&s=160" alt="rec" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">rec</p>
@@ -462,11 +485,11 @@
 
 
 
-<h2 id="Friends"><a href="#Friends" class="headerlink" title="Friends"></a>XDSEC</h2><div class="card-grid">
+<h2 id="XDSEC-Friends"><a href="#XDSEC-Friends" class="headerlink" title="XDSEC"></a>XDSEC</h2><div class="card-grid">
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=773389969&s=160" alt="Reverier" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=773389969&s=160" alt="Reverier" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">Reverier</p>
@@ -482,7 +505,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=709235797&s=160" alt="shal10w" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=709235797&s=160" alt="shal10w" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">shal10w</p>
@@ -498,7 +521,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=745679136&s=160" alt="Frank" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=745679136&s=160" alt="Frank" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">Frank</p>
@@ -514,7 +537,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=1532494123&s=160" alt="eqqie" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1532494123&s=160" alt="eqqie" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">eqqie</p>
@@ -530,7 +553,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=1543127579&s=160" alt="arttnba3" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1543127579&s=160" alt="arttnba3" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">arttnba3</p>
@@ -546,7 +569,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=1507452902&s=160" alt="wanan" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1507452902&s=160" alt="wanan" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">wanan</p>
@@ -562,7 +585,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=1415223291&s=160" alt="track" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1415223291&s=160" alt="track" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">track</p>
@@ -578,7 +601,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=3281847254&s=160" alt="Avalon" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=3281847254&s=160" alt="Avalon" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">Avalon</p>
@@ -594,7 +617,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=1239686288&s=160" alt="含树-innerspace" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1239686288&s=160" alt="含树-innerspace" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">含树-innerspace</p>
@@ -610,7 +633,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=602198790&s=160" alt="blackbird" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=602198790&s=160" alt="blackbird" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">blackbird</p>
@@ -626,7 +649,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=571364304&s=160" alt="NoahTie" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=571364304&s=160" alt="NoahTie" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">NoahTie</p>
@@ -642,7 +665,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=1291869408&s=160" alt="Yunzh1jun" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1291869408&s=160" alt="Yunzh1jun" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">Yunzh1jun</p>
@@ -659,7 +682,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=873769621&s=160" alt="Lizheng Wang" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=873769621&s=160" alt="Lizheng Wang" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">Lizheng Wang</p>
@@ -676,7 +699,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=1024557605&s=160" alt="Ghost1032" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=1024557605&s=160" alt="Ghost1032" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">Ghost1032</p>
@@ -692,7 +715,7 @@
 
   <div class="card">
     <div class="cover-img">
-        <img src="http://q1.qlogo.cn/g?b=qq&nk=984738273&s=160" alt="suiyuan" >
+        <img src="https://q1.qlogo.cn/g?b=qq&nk=984738273&s=160" alt="suiyuan" loading="lazy" decoding="async" onerror="this.onerror=null;window.__klAvatarFallback&&window.__klAvatarFallback(this)">
     </div>
     <div class="content">
         <p class="title">suiyuan</p>
@@ -708,7 +731,7 @@
 </div>
 
 
-<h2 id="Other-Friends"><a href="#Other-Friends" class="headerlink" title="Other Friends~"></a>Other Friends~</h2><p>If you want to be added,plz contact with me!😊😊😊</p>
+<h2 id="Other-Friends"><a href="#Other-Friends" class="headerlink" title="Other Friends~"></a>Other Friends~</h2><p>If you want to be added, plz contact with me!😊😊😊</p>
 
     </div>
 
@@ -767,15 +790,15 @@
                 
                 <a target="_blank" rel="noopener" href="https://space.bilibili.com/324843873" class="item">Bilibili</a>
                 
-                <a href="mailto:2546664446@qq.com" class="item">Email</a>
+                <a href="mailto:deebato511@gmail.com" class="item">Email</a>
                 
             </div>
             
         </div>
-        <span>&copy; 2026 Hao Jiang<br>Powered by <a href="http://hexo.io/" target="_blank">Hexo</a> </span>
+        <span>&copy; 2026 Hao Jiang<br>Powered by <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> </span>
         
         <br>
-        <span class="footer-extra-description">Life is a struggle,but you can fight against it...</span>
+        <span class="footer-extra-description">Life is a struggle, but you can fight against it...</span>
         
         
             <br>
@@ -799,7 +822,7 @@
 
 
         
-<script src="/js/main.js"></script>
+<script src="/js/main.js?v=20261226d"></script>
 
         
         

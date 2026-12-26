@@ -6868,7 +6868,7 @@
     if (btn) {
       btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
       var lbl = btn.querySelector(".kl-acc-label");
-      if (lbl) lbl.textContent = isOpen ? "Hide Demo" : "Demo";
+      if (lbl) lbl.textContent = isOpen ? "Hide Demo" : "Interactive Demo";
     }
     syncDrawerCanvasSleep();
     if (isOpen) {
@@ -6980,7 +6980,7 @@
 
   window.__klSetAllFold = function (expandAll) {
     var secs = ["publications", "ai-crypto", "competitions", "problem-setting", "posts"];
-    for (var i = 0; i < secs.length; i++) setSectionCollapsed(secs[i], expandAll ? false : (secs[i] === "posts"));
+    for (var i = 0; i < secs.length; i++) setSectionCollapsed(secs[i], false);
     for (var a = 0; a < pubAccIds.length; a++) {
       setPubAccOpen(pubAccIds[a], !!expandAll);
     }
@@ -6992,13 +6992,17 @@
       roleGrpOpen.lead = true;
       roleGrpOpen.author = true;
       renderAuthoring("all");
+      syncPostTabs("all");
+      renderPosts("all");
     } else {
-      syncCompTabs("featured");
-      renderCompetitions("featured", 5);
-      syncRoleTabs("all");
+      syncCompTabs("");
+      renderCompetitions("top", 5);
+      syncRoleTabs("");
       roleGrpOpen.lead = true;
       roleGrpOpen.author = true;
-      renderAuthoring("all");
+      renderAuthoring("top");
+      syncPostTabs("featured");
+      renderPosts("featured");
     }
     kickCanvases();
   };
@@ -7054,7 +7058,8 @@
     "Commonware updated storage lattice-hash parameterization following two-bit lifting.",
     "Mysten Labs evaluated ternary SIS collision margins for authenticated state commitments.",
     "Zcash ecosystem reviewed homomorphic lattice-hash parameters against k-tree lifting.",
-    "Kaspa consensus researchers referenced ternary SIS collision bounds."
+    "Kaspa consensus researchers referenced ternary SIS collision bounds.",
+    "Sei Labs published a formal FlatKV security assessment evaluating LtHash16 collision bounds under two-bit lifting."
   ];
   var ltPills = document.querySelectorAll(".lt-pill");
   var ltNoteEl = document.getElementById("lt-note");
@@ -7068,13 +7073,13 @@
 
   var bibMap = {
     ptii: "@misc{minimax2026tiimceliece,\n  author = {{MiniMax Cyber Team}},\n  title = {TII McEliece: Primal-Shortened ISD Key Recovery},\n  howpublished = {MiniMax Research Technical Report},\n  year = {2026},\n  url = {https://github.com/MiniMax-AI/Research/tree/main/Cryptography/TII-McEliece}\n}",
-    pcolm: "@misc{tang2026colm0,\n  author = {Lili Tang and Hao Jiang and Yansong Feng and Tianyi Li and Guancheng Li},\n  title = {Two-Query Nonce-Respecting Forgeries on COLM-0},\n  howpublished = {MiniMax Research Cryptography},\n  year = {2026},\n  url = {https://github.com/MiniMax-AI/Research/tree/main/Cryptography/COLM}\n}",
+    pcolm: "@misc{tang2026colm0,\n  author = {Lili Tang and Hao Jiang and Yansong Feng and Tianyi Li and Guancheng Li},\n  title = {Nonce-Respecting Forgeries on {$\\mathsf{COLM}_0$}},\n  howpublished = {Cryptology ePrint Archive, Paper 2026/3525},\n  year = {2026},\n  url = {https://eprint.iacr.org/2026/3525}\n}",
     p1: "@misc{jiang2026irsfaults,\n  author = {Hao Jiang and Songyu Wu and Jun Song and Jun Xu and Lei Hu},\n  title = {Fault Attacks on Lattice Signatures with Iterative Rejection Sampling},\n  note = {Manuscript, 2026},\n  year = {2026}\n}",
-    p2: "@inproceedings{wu2026menthe,\n  author = {Songyu Wu and Binwu Xiang and Jiachen Zhao and Hao Jiang and Yi Deng and Kang Yang and Jiang Zhang and Yu Yu},\n  title = {MentHE: Fully Homomorphic Encryption with Fast Amortized Bootstrapping},\n  booktitle = {ASIACRYPT 2026},\n  doi = {10.1007/978-3-032-45169-9_1},\n  year = {2026}\n}",
-    p4: "@misc{feng2026tokareva,\n  author = {Yansong Feng and Hao Jiang and Guancheng Li and Tianyi Li and Lili Tang},\n  title = {A Counterexample to Tokareva's Conjecture on Sums of Two Bent Functions},\n  eprint = {2610.32239},\n  archivePrefix = {arXiv},\n  year = {2026}\n}",
-    p5: "@misc{ding2026lthash,\n  author = {Rui Ding and Xiaorui Gong and Hao Jiang and Lili Tang},\n  title = {Two-Bit Lifting for Ternary SIS: Polynomial-Time Collision Attacks on LtHash},\n  howpublished = {Cryptology ePrint Archive, Paper 2026/2083},\n  year = {2026}\n}",
-    p6: "@inproceedings{song2026rsa,\n  author = {Jun Song and Jun Xu and Hao Jiang and Haomeng Xu and Lei Hu},\n  title = {Improving Small Private Exponent Attack on RSA: Making It Faster and More Practical},\n  booktitle = {ICICS 2026},\n  doi = {10.1007/978-981-92-6831-3_10},\n  year = {2026}\n}",
-    p7: "@misc{wu2026compactfhew,\n  author = {Songyu Wu and Binwu Xiang and Hao Jiang and Yi Deng},\n  title = {High-Throughput Amortized FHEW Bootstrapping with Compact Keys},\n  howpublished = {Cryptology ePrint Archive, Paper 2026/3148},\n  year = {2026}\n}",
+    p2: "@inproceedings{wu2026menthe,\n  author = {Songyu Wu and Binwu Xiang and Jiachen Zhao and Hao Jiang and Yi Deng and Kang Yang and Jiang Zhang and Yu Yu},\n  title = {MentHE: Fully Homomorphic Encryption with Fast Amortized Bootstrapping},\n  booktitle = {Advances in Cryptology -- ASIACRYPT 2026},\n  series = {Lecture Notes in Computer Science},\n  volume = {17326},\n  pages = {3--35},\n  publisher = {Springer},\n  doi = {10.1007/978-3-032-45169-9_1},\n  year = {2026}\n}",
+    p4: "@misc{feng2026tokareva,\n  author = {Yansong Feng and Hao Jiang and Guancheng Li and Tianyi Li and Lili Tang},\n  title = {A Counterexample to Tokareva's Conjecture on Sums of Two Bent Functions},\n  eprint = {2610.32239},\n  archivePrefix = {arXiv},\n  primaryClass = {math.CO},\n  year = {2026},\n  url = {https://arxiv.org/abs/2610.32239}\n}",
+    p5: "@misc{ding2026lthash,\n  author = {Rui Ding and Xiaorui Gong and Hao Jiang and Lili Tang},\n  title = {Two-Bit Lifting for Ternary SIS: Polynomial-Time Collision Attacks on LtHash},\n  howpublished = {Cryptology ePrint Archive, Paper 2026/2083},\n  year = {2026},\n  url = {https://eprint.iacr.org/2026/2083}\n}",
+    p6: "@inproceedings{song2026rsa,\n  author = {Jun Song and Jun Xu and Hao Jiang and Haomeng Xu and Lei Hu},\n  title = {Improving Small Private Exponent Attack on RSA: Making It Faster and More Practical},\n  booktitle = {Information and Communications Security -- 28th International Conference, ICICS 2026},\n  series = {Lecture Notes in Computer Science},\n  volume = {17214},\n  pages = {178--197},\n  publisher = {Springer},\n  doi = {10.1007/978-981-92-6831-3_10},\n  year = {2026}\n}",
+    p7: "@misc{wu2026compactfhew,\n  author = {Songyu Wu and Binwu Xiang and Hao Jiang and Yi Deng},\n  title = {High-Throughput Amortized FHEW Bootstrapping with Compact Keys},\n  howpublished = {Cryptology ePrint Archive, Paper 2026/3148},\n  year = {2026},\n  url = {https://eprint.iacr.org/2026/3148}\n}",
     p8: "@incollection{jiang2024rsasurvey,\n  author = {Hao Jiang and Jun Song and Jun Xu},\n  title = {Advances in RSA Cryptanalysis},\n  booktitle = {China Cryptography Development Report 2024},\n  year = {2024}\n}",
     p9: "@misc{wu2026dyadoche,\n  author = {Songyu Wu and Binwu Xiang and Jiachen Zhao and Hao Jiang and Yi Deng and Xiaofeng Chen and Kang Yang and Jiang Zhang},\n  title = {DyadocHE: Amortized FHEW Bootstrapping over Power-of-Two Cyclotomics},\n  howpublished = {Cryptology ePrint Archive, Paper 2026/3321},\n  year = {2026},\n  url = {https://eprint.iacr.org/2026/3321}\n}",
     p10: "@misc{wu2026cospar,\n  author = {Songyu Wu and Binwu Xiang and Hao Jiang and Yi Deng},\n  title = {CoSPAR: Convolutional Amortized FHEW Bootstrapping from Sparse Secrets},\n  howpublished = {Cryptology ePrint Archive, Paper 2026/3317},\n  year = {2026},\n  url = {https://eprint.iacr.org/2026/3317}\n}"
@@ -7140,31 +7145,48 @@
   var standingTone = { gold: "is-gold", teal: "is-teal", blue: "is-blue" };
   var compListEl = document.getElementById("comp-list");
   var compMoreWrap = document.getElementById("comp-more-wrap");
-  var compCatState = "featured";
+  var compLedgerEl = compListEl ? compListEl.closest(".kl-ledger") : null;
+  var compLedgerHead = compLedgerEl ? compLedgerEl.querySelector(".kl-ledger-head") : null;
+  if (compLedgerEl && compListEl && !compLedgerEl.querySelector(":scope > .kl-comp-drawer")) {
+    var compDr = document.createElement("div");
+    compDr.className = "kl-comp-drawer";
+    var compDrIn = document.createElement("div");
+    compDrIn.className = "kl-comp-drawer-inner";
+    compLedgerEl.insertBefore(compDr, compMoreWrap || null);
+    if (compLedgerHead) compDrIn.appendChild(compLedgerHead);
+    compDrIn.appendChild(compListEl);
+    compDr.appendChild(compDrIn);
+  }
+  var compCatState = "top";
   var compLimitState = 5;
 
   function renderCompetitions(cat, limit) {
     if (!compListEl) return;
     compCatState = cat;
     compLimitState = typeof limit === "number" ? limit : Infinity;
+    var podiumOnly = (compLimitState === 0);
+    if (compLedgerEl) compLedgerEl.classList.toggle("is-podium-only", podiumOnly);
+
+    if (podiumOnly) {
+      if (compMoreWrap) {
+        compMoreWrap.innerHTML = '<div class="kl-more-actions">'
+          + '<button type="button" class="kl-more-btn is-ghost" data-comp-act="browse">Browse full ' + competitions.length + '-competition ledger ▾</button>'
+          + '</div>';
+        compMoreWrap.style.display = "block";
+      }
+      return;
+    }
+
     var filtered = [];
     for (var i = 0; i < competitions.length; i++) {
       var c = competitions[i];
+      if (cat === "top" && !c.top) continue;
       if (cat === "featured" && !c.feat) continue;
       if (cat === "crypto" && c.cat !== "crypto") continue;
       if (cat === "ctf" && c.cat !== "ctf") continue;
       filtered.push(c);
     }
-    var visible;
-    if (cat === "featured" && compLimitState === 5) {
-      visible = [];
-      for (var t = 0; t < filtered.length; t++) {
-        if (filtered[t].top) visible.push(filtered[t]);
-      }
-      if (visible.length !== 5) visible = filtered.slice(0, 5);
-    } else {
-      visible = filtered.slice(0, compLimitState);
-    }
+    var visible = filtered.slice(0, compLimitState);
     var html = "", prevY = "";
     for (var k = 0; k < visible.length; k++) {
       var item = visible[k];
@@ -7180,15 +7202,14 @@
     compListEl.innerHTML = html;
     if (compMoreWrap) {
       var btns = "";
-      if (cat === "featured" && compLimitState < filtered.length) {
-        var rem = filtered.length - visible.length;
-        btns += '<button type="button" class="kl-more-btn" data-comp-act="more-feat">Show ' + rem + ' more highlights (' + filtered.length + ') ▾</button>';
+      if (cat === "top") {
+        btns += '<button type="button" class="kl-more-btn" data-comp-act="featured">Show 21 highlights ▾</button>';
         btns += '<button type="button" class="kl-more-btn is-ghost" data-comp-act="all">Show all ' + competitions.length + ' records ▾</button>';
-      } else if (cat === "featured") {
-        btns += '<button type="button" class="kl-more-btn" data-comp-act="all">Show all ' + competitions.length + ' records ▾</button>';
-        btns += '<button type="button" class="kl-more-btn is-ghost" data-comp-act="compact">Collapse to top 5 ▴</button>';
       } else {
-        btns += '<button type="button" class="kl-more-btn is-ghost" data-comp-act="compact">Collapse to top 5 ▴</button>';
+        if (cat !== "all") {
+          btns += '<button type="button" class="kl-more-btn" data-comp-act="all">Show all ' + competitions.length + ' records ▾</button>';
+        }
+        btns += '<button type="button" class="kl-more-btn is-ghost" data-comp-act="top">Collapse to top 5 ▴</button>';
       }
       compMoreWrap.innerHTML = '<div class="kl-more-actions">' + btns + '</div>';
       compMoreWrap.style.display = "block";
@@ -7197,7 +7218,7 @@
 
   var compTabs = document.querySelectorAll(".comp-tab");
   function syncCompTabs(cat) {
-    for (var j = 0; j < compTabs.length; j++) compTabs[j].classList.toggle("active", compTabs[j].getAttribute("data-cat") === cat);
+    for (var j = 0; j < compTabs.length; j++) compTabs[j].classList.toggle("active", !!cat && compTabs[j].getAttribute("data-cat") === cat);
     if (compTabs[0]) syncLiquidGroup(compTabs[0].closest(".kl-seg-group"), false);
   }
   for (var ct = 0; ct < compTabs.length; ct++) {
@@ -7213,19 +7234,20 @@
       var btn = ev.target.closest("[data-comp-act]");
       if (!btn) return;
       var act = btn.getAttribute("data-comp-act");
-      if (act === "more-feat") {
+      if (act === "featured") {
         syncCompTabs("featured");
         renderCompetitions("featured", Infinity);
-      } else if (act === "all") {
+      } else if (act === "browse" || act === "all") {
         syncCompTabs("all");
         renderCompetitions("all", Infinity);
-      } else if (act === "compact") {
-        syncCompTabs("featured");
-        renderCompetitions("featured", 5);
+      } else if (act === "top" || act === "podium" || act === "compact") {
+        syncCompTabs("");
+        renderCompetitions("top", 5);
       }
     });
   }
-  renderCompetitions("featured", 5);
+  syncCompTabs("");
+  renderCompetitions("top", 5);
 
   /* 18. LEADERSHIP, COMMUNITY, PROBLEM-SETTING & EXPERT ROLES LEDGER */
   var GCC_SVG = '<svg class="kl-logo-img is-tile" width="16" height="16" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#402FFF"/><g fill="#E4FA48" transform="translate(8 17.81) scale(0.2628)"><path d="M86.5588 0H47.647C21.332 0 0 21.332 0 47.647C0 73.9621 21.332 95.2941 47.647 95.2941H86.5588V61.5441H47.647C39.9719 61.5441 33.75 55.3222 33.75 47.647C33.75 39.9719 39.9719 33.75 47.647 33.75H86.5588V0Z"/><path d="M96.0879 12.7061H135C161.315 12.7061 182.647 34.0381 182.647 60.3531C182.647 86.6682 161.315 108 135 108H96.0879V74.2502H135C142.675 74.2502 148.897 68.0282 148.897 60.3531C148.897 52.678 142.675 46.4561 135 46.4561H96.0879V12.7061Z"/></g></svg>';
@@ -7239,15 +7261,15 @@
   }
 
   var authoringRoles = [
-    { grp: "lead", y: "2026", r: "中国队队长", tone: "gold", logo: "gcc", title: "GCC World 2026 · China Team", note: "World #4", loc: "Dubai, UAE" },
-    { grp: "lead", y: "2022 to Present", r: "现任队长", tone: "gold", logo: "r3kapig", title: "r3kapig", note: "CTFtime 2025 World #1", loc: "Global" },
-    { grp: "lead", y: "2024 to Present", r: "轮值队长", tone: "teal", logo: "nese", title: "Never Stop Exploiting (NeSE)", note: "", loc: "China" },
+    { grp: "lead", y: "2026", r: "中国队队长", tone: "gold", logo: "gcc", title: "GCC World 2026 · China Team", note: "World #4", loc: "Dubai, UAE", top: true },
+    { grp: "lead", y: "2022 to Present", r: "现任队长", tone: "gold", logo: "r3kapig", title: "r3kapig", note: "CTFtime 2025 World #1", loc: "Global", top: true },
+    { grp: "lead", y: "2024 to Present", r: "轮值队长", tone: "teal", logo: "nese", title: "Never Stop Exploiting (NeSE)", note: "", loc: "China", top: true },
     { grp: "lead", y: "2022 to 2023", r: "队长 & 密码负责人", tone: "blue", logo: "lteam", title: "L-team", note: "战队管理与密码组建设", loc: "Xi&#39;an, China" },
     { grp: "lead", y: "2022 to 2023", r: "协会会长", tone: "blue", logo: "xdsec", title: "XDSEC 西电信息安全协会", note: "协会管理与建设", loc: "Xi&#39;an, China" },
-    { grp: "author", y: "2024", r: "决赛命题专家", tone: "gold", title: "第四届“网鼎杯”网络安全大赛", note: "", loc: "China" },
-    { grp: "author", y: "2024 · 2025", r: "命题人", tone: "gold", title: "第八届、第九届“强网杯”全国网络安全挑战赛", note: "初赛 / 决赛", loc: "Zhengzhou, China" },
-    { grp: "author", y: "2024", r: "命题 & 裁判", tone: "teal", title: "XCTF 国际网络攻防联赛总决赛", note: "", loc: "Chengdu, China" },
-    { grp: "author", y: "2024 to 2026", r: "密码负责人", tone: "blue", title: "r3CTF 2024, 2025 & 2026", note: "", loc: "Global" },
+    { grp: "author", y: "2024", r: "决赛命题专家", tone: "gold", title: "第四届“网鼎杯”网络安全大赛", note: "", loc: "China", top: true },
+    { grp: "author", y: "2024 · 2025", r: "命题人", tone: "gold", title: "第八届、第九届“强网杯”全国网络安全挑战赛", note: "初赛 / 决赛", loc: "Zhengzhou, China", top: true },
+    { grp: "author", y: "2024", r: "命题 & 裁判", tone: "teal", title: "XCTF 国际网络攻防联赛总决赛", note: "", loc: "Chengdu, China", top: true },
+    { grp: "author", y: "2024 to 2026", r: "密码负责人", tone: "blue", title: "r3CTF 2024, 2025 & 2026", note: "", loc: "Global", top: true },
     { grp: "author", y: "2023 · 2025", r: "命题人", tone: "blue", title: "D^3CTF 2025 & AntCTF × D^3CTF 2023", note: "", loc: "China" },
     { grp: "author", y: "2022", r: "特邀命题人", tone: "teal", title: "NYU CSAW CTF 2022", note: "", loc: "New York, USA" },
     { grp: "author", y: "2023 to 2025", r: "特邀命题人", tone: "blue", title: "VNCTF", note: "", loc: "China" },
@@ -7256,18 +7278,23 @@
   ];
 
   var authEl = document.getElementById("authoring-list");
-  var roleCatState = "all";
+  var roleMoreWrap = document.getElementById("role-more-wrap");
+  var roleCatState = "top";
   var roleGrpOpen = { lead: true, author: true };
   var ROLE_CHEV = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
 
   function renderAuthoring(rcat) {
     if (!authEl) return;
     roleCatState = rcat;
-    var aHtml = "", prevGrp = "";
+    var aHtml = "", prevGrp = "", rowK = 0;
     var counts = { lead: 5, author: 9 };
     for (var ai = 0; ai < authoringRoles.length; ai++) {
       var a = authoringRoles[ai];
-      if (rcat !== "all" && a.grp !== rcat) continue;
+      if (rcat === "top") {
+        if (!a.top) continue;
+      } else if (rcat !== "all" && a.grp !== rcat) {
+        continue;
+      }
       if (rcat === "all" && a.grp !== prevGrp) {
         prevGrp = a.grp;
         var isOpen = !!roleGrpOpen[a.grp];
@@ -7278,14 +7305,28 @@
       }
       if (rcat === "all" && !roleGrpOpen[a.grp]) continue;
       var lHtml = roleLogoHtml(a.logo);
-      aHtml += '<div class="kl-auth-row kl-row-enter" style="--row-d:' + (Math.min(ai, 10) * 18) + 'ms">'
+      aHtml += '<div class="kl-auth-row kl-row-enter" style="--row-d:' + (Math.min(rowK, 10) * 18) + 'ms">'
         + '<span class="kl-mono kl-comp-year">' + a.y + '</span>'
         + '<span class="kl-standing ' + (standingTone[a.tone] || "is-blue") + '">' + a.r + '</span>'
         + '<div class="kl-comp-main"><span class="kl-comp-title-wrap">' + lHtml + '<span class="kl-comp-title">' + a.title + '</span></span>'
         + (a.note ? '<span class="kl-comp-team">· ' + a.note + '</span>' : '') + '</div>'
         + '<span class="kl-comp-loc">' + a.loc + '</span></div>';
+      rowK++;
     }
     authEl.innerHTML = aHtml;
+    if (roleMoreWrap) {
+      var rBtns = "";
+      if (rcat === "top") {
+        rBtns = '<button type="button" class="kl-more-btn is-ghost" data-role-act="all">Show all ' + authoringRoles.length + ' roles ▾</button>';
+      } else {
+        if (rcat !== "all") {
+          rBtns += '<button type="button" class="kl-more-btn" data-role-act="all">Show all ' + authoringRoles.length + ' roles ▾</button>';
+        }
+        rBtns += '<button type="button" class="kl-more-btn is-ghost" data-role-act="top">Collapse to key roles ▴</button>';
+      }
+      roleMoreWrap.innerHTML = '<div class="kl-more-actions">' + rBtns + '</div>';
+      roleMoreWrap.style.display = "block";
+    }
   }
   if (authEl) {
     authEl.addEventListener("click", function (ev) {
@@ -7298,7 +7339,7 @@
   }
   var roleTabs = document.querySelectorAll(".role-tab");
   function syncRoleTabs(rc) {
-    for (var j = 0; j < roleTabs.length; j++) roleTabs[j].classList.toggle("active", roleTabs[j].getAttribute("data-rcat") === rc);
+    for (var j = 0; j < roleTabs.length; j++) roleTabs[j].classList.toggle("active", !!rc && roleTabs[j].getAttribute("data-rcat") === rc);
     if (roleTabs[0]) syncLiquidGroup(roleTabs[0].closest(".kl-seg-group"), false);
   }
   for (var rt = 0; rt < roleTabs.length; rt++) {
@@ -7310,31 +7351,56 @@
       renderAuthoring(rc);
     });
   }
-  renderAuthoring("all");
+  if (roleMoreWrap) {
+    roleMoreWrap.addEventListener("click", function (ev) {
+      var btn = ev.target.closest("[data-role-act]");
+      if (!btn) return;
+      var act = btn.getAttribute("data-role-act");
+      if (act === "all") {
+        syncRoleTabs("all");
+        roleGrpOpen.lead = true;
+        roleGrpOpen.author = true;
+        renderAuthoring("all");
+      } else {
+        syncRoleTabs("");
+        renderAuthoring("top");
+      }
+    });
+  }
+  syncRoleTabs("");
+  renderAuthoring("top");
 
   /* 19. WRITEUPS & TECHNICAL ARCHIVE (clean root-relative paths for seamless browsing) */
   var posts = [
     { d: "2025-03-19", tag: "RLWE Gadget · 0 Solves", title: "KalmarCTF 2025 · Laconic (0 solves)", url: "/laconic/", cat: "pqc", feat: true },
     { d: "2025-01-14", tag: "SUCTF 1st Blood", title: "Timing Attacks in CTF (CSIDH & AES)", url: "/Recording%20of%20Timing%20Attack%20in%20CTF/", cat: "pqc", feat: true },
-    { d: "2025-01-01", tag: "Annual Review", title: "2024 Summary", url: "/2024Summary/", cat: "annual", feat: true },
+    { d: "2025-01-01", tag: "Annual Review", title: "2024 Summary", url: "/2024Summary/", cat: "annual", feat: false },
     { d: "2024-11-24", tag: "Legendre PRF · BKZ HNP", title: "SECCON 2024 · seqr (5 solves)", url: "/SECCON2024_seqr_wp/", cat: "pqc", feat: true },
     { d: "2024-01-02", tag: "Annual Review", title: "2023 年度总结", url: "/2023summary/", cat: "annual", feat: false },
-    { d: "2023-09-25", tag: "Frobenius Automorphism", title: "vsCTF 2023 · FlagHash (4 solves)", url: "/vsctf2023FlagHash/", cat: "pqc", feat: true },
-    { d: "2023-09-10", tag: "Lattice & Algebraic", title: "HITCON CTF 2023 · Crypto Writeups", url: "/HITCON2023Crypto/", cat: "pqc", feat: false },
-    { d: "2023-02-07", tag: "Public-Key", title: "DiceCTF · Crypto Writeups", url: "/DiceCTF_writeups/", cat: "pqc", feat: false },
-    { d: "2022-05-09", tag: "Ring-LWE & Coppersmith", title: "Mini-L CTF 2022 · Official Crypto Writeups", url: "/Official_Writeups_of_Crypto_Chals_in_Mini_L_CTF_2022/", cat: "pqc", feat: true },
-    { d: "2022-04-13", tag: "ECC & RSA", title: "Securinets Quals 2022 · Crypto Writeup", url: "/Securinets2022-wp/", cat: "all", feat: false },
-    { d: "2022-03-08", tag: "Coppersmith & Lattice", title: "D^3CTF 2022 · d3equivalent", url: "/D3CTF2022equivalent/", cat: "pqc", feat: false },
-    { d: "2022-03-07", tag: "Protocol", title: "D^3CTF 2022 · P2DPI", url: "/D-CTF2022P2DPI/", cat: "all", feat: false },
-    { d: "2021-11-22", tag: "CTF Writeup", title: "Donghua Cup 2021 · Crypto Writeups", url: "/WriteUps_on_crypto_problems_in_%E4%B8%9C%E5%8D%8E%E6%9D%AF_2021/", cat: "all", feat: false },
-    { d: "2021-09-21", tag: "Signature Forgery", title: "HMGCTF 2021 · babyForgery", url: "/HMGCTF2021babyForgery/", cat: "all", feat: false },
-    { d: "2021-08-30", tag: "Symmetric & Public-Key", title: "WMCTF 2021 · Crypto Writeups", url: "/WMCTF2021/", cat: "all", feat: false },
-    { d: "2021-05-01", tag: "Team Notes", title: "H4n53r TEAM Crypto Notes", url: "/H4n53r-TEAM/", cat: "all", feat: false },
-    { d: "2021-04-11", tag: "RSA & Lattice", title: "HFCTF 2021 · Crypto Writeups", url: "/HFCTF2021Crypto/", cat: "all", feat: false },
-    { d: "2021-04-04", tag: "CTF Writeup", title: "MRCTF 2021 · Crypto Writeups", url: "/MRCTF2021WP/", cat: "all", feat: false }
+    { d: "2023-09-25", tag: "Frobenius Automorphism", title: "vsCTF 2023 · FlagHash (4 solves)", url: "/vsctf2023FlagHash/", cat: "pqc", feat: false },
+    { d: "2023-09-11", tag: "Lattice & Algebraic", title: "HITCON CTF 2023 · Crypto Writeups", url: "/HITCON2023Crypto/", cat: "pqc", feat: false },
+    { d: "2022-05-09", tag: "Ring-LWE & Coppersmith", title: "Mini-L CTF 2022 · Official Crypto Writeups", url: "/Official_Writeups_of_Crypto_Chals_in_Mini_L_CTF_2022/", cat: "pqc", feat: false },
+    { d: "2022-04-11", tag: "ECC & RSA", title: "Securinets Quals 2022 · Crypto Writeup", url: "/Securinets2022-wp/", cat: "all", feat: false },
+    { d: "2022-03-10", tag: "Coppersmith & Lattice", title: "D^3CTF 2022 · d3equivalent", url: "/D3CTF2022equivalent/", cat: "pqc", feat: false },
+    { d: "2022-02-14", tag: "Protocol", title: "DefCamp CTF 21-22 · P2DPI", url: "/D-CTF2022P2DPI/", cat: "all", feat: false },
+    { d: "2022-02-07", tag: "Public-Key", title: "DiceCTF 2022 · Crypto Writeups", url: "/DiceCTF_writeups/", cat: "pqc", feat: false },
+    { d: "2021-11-01", tag: "CTF Writeup", title: "Donghua Cup 2021 · Crypto Writeups", url: "/WriteUps_on_crypto_problems_in_%E4%B8%9C%E5%8D%8E%E6%9D%AF_2021/", cat: "all", feat: false },
+    { d: "2021-09-01", tag: "Symmetric & Public-Key", title: "WMCTF 2021 · Crypto Writeups", url: "/WMCTF2021/", cat: "all", feat: false },
+    { d: "2021-06-01", tag: "CTF Writeup", title: "MRCTF 2021 · Crypto Writeups", url: "/MRCTF2021WP/", cat: "all", feat: false },
+    { d: "2021-05-20", tag: "CTF Writeup", title: "Mini-L CTF 2021 · Crypto Writeups", url: "/H4n53r-TEAM/", cat: "all", feat: false },
+    { d: "2021-05-01", tag: "RSA & Lattice", title: "HFCTF 2021 · Crypto Writeups", url: "/HFCTF2021Crypto/", cat: "all", feat: false },
+    { d: "2021-04-30", tag: "Signature Forgery", title: "HMGCTF 2021 · babyForgery", url: "/HMGCTF2021babyForgery/", cat: "all", feat: false }
   ];
 
   var postsGrid = document.getElementById("posts-grid");
+  var postsMoreWrap = document.getElementById("posts-more-wrap");
+  var postTabs = document.querySelectorAll(".post-tab");
+
+  function syncPostTabs(pcat) {
+    for (var y = 0; y < postTabs.length; y++) postTabs[y].classList.toggle("active", postTabs[y].getAttribute("data-pcat") === pcat);
+    if (postTabs[0]) syncLiquidGroup(postTabs[0].closest(".kl-seg-group"), false);
+  }
+
   function renderPosts(pcat) {
     if (!postsGrid) return;
     var html = "", visK = 0;
@@ -7343,24 +7409,45 @@
       if (pcat === "featured" && !p.feat) continue;
       if (pcat === "pqc" && p.cat !== "pqc") continue;
       if (pcat === "annual" && p.cat !== "annual") continue;
-      html += '<a href="' + p.url + '" class="kl-post-card kl-row-enter" style="--row-d:' + (Math.min(visK, 10) * 20) + 'ms">'
+      var artSrc = p.cat === "pqc" ? "/img/art/post-pqc.png" : (p.cat === "annual" ? "/img/art/post-annual.png" : "/img/art/post-ctf.png");
+      var tagCls = p.cat === "annual" ? "kl-tag-gold" : (p.cat === "pqc" ? "kl-tag-teal" : "kl-tag-blue");
+      html += '<a href="' + p.url + '" class="kl-post-card kl-row-enter" data-pcat-tone="' + p.cat + '" style="--row-d:' + (Math.min(visK, 10) * 20) + 'ms">'
+        + '<div class="kl-post-art" aria-hidden="true">'
+        + '<img src="' + artSrc + '" alt="" width="640" height="400" loading="lazy" decoding="async" />'
+        + '</div>'
+        + '<div class="kl-post-main">'
         + '<div class="kl-post-meta"><span class="kl-mono kl-post-date">' + p.d + '</span>'
-        + '<span class="kl-tag kl-tag-blue">' + p.tag + '</span></div>'
+        + '<span class="kl-tag ' + tagCls + '">' + p.tag + '</span></div>'
         + '<div class="kl-post-title-row"><h3 class="kl-post-title">' + p.title + '</h3>'
-        + '<span class="kl-post-arrow" aria-hidden="true">→</span></div></a>';
+        + '<span class="kl-post-arrow" aria-hidden="true">→</span></div>'
+        + '</div></a>';
       visK++;
     }
     postsGrid.innerHTML = html;
+    if (postsMoreWrap) {
+      if (pcat === "featured") {
+        postsMoreWrap.innerHTML = '<button type="button" class="kl-more-btn is-ghost" data-post-act="all">Show all ' + posts.length + ' writeups ▾</button>';
+      } else {
+        postsMoreWrap.innerHTML = '<button type="button" class="kl-more-btn is-ghost" data-post-act="featured">Collapse to 3 featured writeups ▴</button>';
+      }
+    }
   }
 
-  var postTabs = document.querySelectorAll(".post-tab");
   for (var x = 0; x < postTabs.length; x++) {
     postTabs[x].addEventListener("click", function () {
       var pc = this.getAttribute("data-pcat");
-      for (var y = 0; y < postTabs.length; y++) postTabs[y].classList.toggle("active", postTabs[y] === this);
-      syncLiquidGroup(this.closest(".kl-seg-group"), false);
+      syncPostTabs(pc);
       if (typeof window.__klSetSecCollapsed === "function") window.__klSetSecCollapsed("posts", false);
       renderPosts(pc);
+    });
+  }
+  if (postsMoreWrap) {
+    postsMoreWrap.addEventListener("click", function (ev) {
+      var btn = ev.target.closest("[data-post-act]");
+      if (!btn) return;
+      var targetCat = btn.getAttribute("data-post-act") || "featured";
+      syncPostTabs(targetCat);
+      renderPosts(targetCat);
     });
   }
   renderPosts("featured");
@@ -7470,7 +7557,7 @@
 
   /* Cursor-tracked museum glass sheen across exhibition cards */
   document.addEventListener("pointermove", function (ev) {
-    var card = ev.target && ev.target.closest && ev.target.closest(".kl-ed-card, .kl-bento-hero, .kl-bento-half, .kl-post-card");
+    var card = ev.target && ev.target.closest && ev.target.closest(".kl-ed-card, .kl-bento-hero, .kl-bento-half, .kl-post-card, .kl-curiosity-banner");
     if (!card) return;
     var r = card.getBoundingClientRect();
     card.style.setProperty("--mx", (ev.clientX - r.left).toFixed(1) + "px");
@@ -7607,7 +7694,7 @@
     { label: "02 · Fig. 2 · IRS Lattice Signature Fault Attacks", meta: "1st Author", run: function () { jumpToSel("#pub-01"); } },
     { label: "03 · Fig. 3 · MentHE Amortized Bootstrapping", meta: "ASIACRYPT 26", run: function () { jumpToSel("#pub-02"); } },
     { label: "04 · Fig. 4 · LtHash Two-Bit Lifting Attack", meta: "Solana SIMD-0215", run: function () { jumpToSel("#pub-05"); } },
-    { label: "05 · Fig. 5 · COLM-0 Cross-IV Block-Splice Forgery", meta: "CAESAR Winner", run: function () { jumpToSel("#pub-colm"); } },
+    { label: "05 · Fig. 5 · Nonce-Respecting Forgeries on COLM-0", meta: "ePrint 26/3525", run: function () { jumpToSel("#pub-colm"); } },
     { label: "06 · DyadocHE: Power-of-Two Amortized FHEW", meta: "ePrint 26/3321", run: function () { jumpToSel("#pub-09"); } },
     { label: "07 · CoSPAR: Sparse-Secret Amortized FHEW", meta: "ePrint 26/3317", run: function () { jumpToSel("#pub-10"); } },
     { label: "08 · Compact-Key GPU FHEW (RTX 5090)", meta: "ePrint 26/3148", run: function () { jumpToSel("#pub-07"); } },

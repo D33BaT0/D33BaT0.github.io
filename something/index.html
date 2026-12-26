@@ -6,6 +6,18 @@
   <meta name="color-scheme" content="light dark">
   
   <title>Something · Cryptographic Curiosities - Hao Jiang</title>
+  <meta name="description" content="Something · Cryptographic Curiosities by Hao Jiang — Interactive visual laboratory exploring 2D LLL lattice basis reduction, RLWE/FHE Gadget digit decomposition, and multivariate UOV polar-form trapdoors.">
+  <link rel="canonical" href="https://d33b4t0.com/something/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Hao Jiang · deebato">
+  <meta property="og:title" content="Something · Cryptographic Curiosities — Hao Jiang">
+  <meta property="og:description" content="Interactive cryptographic playground: 2D LLL lattice reduction &amp; Babai CVP, FHE Gadget noise control, and UOV Oil × Vinegar polar-form trapdoor X-ray.">
+  <meta property="og:url" content="https://d33b4t0.com/something/">
+  <meta property="og:image" content="https://d33b4t0.com/img/art/colophon-seal.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Something · Cryptographic Curiosities — Hao Jiang">
+  <meta name="twitter:description" content="Interactive cryptographic playground: 2D LLL lattice reduction &amp; Babai CVP, FHE Gadget noise control, and UOV Oil × Vinegar polar-form trapdoor X-ray.">
+  <meta name="twitter:image" content="https://d33b4t0.com/img/art/colophon-seal.png">
   
     <link rel="shortcut icon" href="/img/favicon.jpg">
   
@@ -21,8 +33,8 @@
   <link rel="stylesheet" href="/css/rainbow-banner.css">
   <link rel="stylesheet" href="/css/toc.css">
   <link rel="stylesheet" href="/css/post.css">
-  <link rel="stylesheet" href="/css/notebook.css?v=20261220c">
-  <link rel="stylesheet" href="/css/curiosities.css?v=20261220c">
+  <link rel="stylesheet" href="/css/notebook.css?v=20261226d">
+  <link rel="stylesheet" href="/css/curiosities.css?v=20261226d">
 
   <meta name="generator" content="Hexo 6.3.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -49,7 +61,7 @@
             <a class="nav-item" href="/categories">Categories</a>
             <a class="nav-item" href="/something">Something</a>
             <a class="nav-item nav-item-github nav-item-icon" href="https://github.com/D33BaT0" target="_blank" aria-label="GitHub">&nbsp;</a>
-            <a class="nav-item nav-item-search nav-item-icon" href="/search" target="_blank" aria-label="Search">&nbsp;</a>
+            <a class="nav-item nav-item-search nav-item-icon" href="/search" aria-label="Search">&nbsp;</a>
         </div>
     </div>
 </nav>
@@ -57,13 +69,21 @@
 <div class="container">
   <div class="sc-wrap">
     <header class="sc-hero">
-      <div class="sc-kicker"><span class="sc-kicker-dot"></span><span>Interactive Notebook · 密码学直觉小实验室</span></div>
-      <h1 class="sc-title">Something · Cryptographic Curiosities</h1>
-      <p class="sc-sub">不用啃冗长证明，也能在 10 秒内亲手摸到现代公钥密码与全同态加密的代数骨架——三件源自日常科研与 CTF 命题的可交互小装置：<strong>格基规约（LLL）</strong>、<strong>同态 Gadget 分解控噪</strong>，以及 <strong>多变量 UOV 极形式陷门透视</strong>。</p>
-      <div class="sc-nav-pills" role="navigation" aria-label="Jump to interactive exhibit">
-        <a href="#exhibit-lll" class="sc-jump-pill"><span class="sc-jump-num">01</span><span>2D 格基规约与最近向量 (LLL &amp; Babai CVP)</span></a>
-        <a href="#exhibit-gadget" class="sc-jump-pill"><span class="sc-jump-num">02</span><span>FHE Gadget 进制分解控噪 (RLWE / Laconic)</span></a>
-        <a href="#exhibit-uov" class="sc-jump-pill"><span class="sc-jump-num">03</span><span>多变量 UOV 极形式陷门透视 (Oil × Vinegar)</span></a>
+      <div class="sc-hero-layout">
+        <div class="sc-hero-main">
+          <div class="sc-kicker"><span class="sc-kicker-dot"></span><span>Interactive Lab · 密码学直觉小实验室</span></div>
+          <h1 class="sc-title">Something · Cryptographic Curiosities</h1>
+          <p class="sc-sub">三件 10 秒上手的密码学交互小装置——不用啃证明，亲手拖拽拆解现代密码的代数骨架。</p>
+          <div class="sc-nav-pills" role="navigation" aria-label="Jump to interactive exhibit">
+            <a href="#exhibit-lll" class="sc-jump-pill"><span class="sc-jump-num">01 ·</span><span>LLL 格基规约</span></a>
+            <a href="#exhibit-gadget" class="sc-jump-pill"><span class="sc-jump-num">02 ·</span><span>FHE Gadget 控噪</span></a>
+            <a href="#exhibit-uov" class="sc-jump-pill"><span class="sc-jump-num">03 ·</span><span>UOV 油醋陷门</span></a>
+          </div>
+        </div>
+        <figure class="sc-hero-emblem" aria-hidden="true">
+          <img src="/img/art/colophon-seal.png" alt="" width="512" height="512" decoding="async" />
+          <figcaption>A₃* · Ex Libris</figcaption>
+        </figure>
       </div>
     </header>
 
@@ -80,15 +100,21 @@
           <a href="/#pub-06" class="sc-card-link">关联研究：Coppersmith &amp; Flatter ↗</a>
         </header>
         <div class="sc-card-body">
-          <div class="kl-intuition-card">
+          <div class="kl-intuition-card has-art-plate">
             <div class="kl-intuition-col">
-              <span class="kl-intuition-kicker">💡 核心直觉 · Unimodular Invariance</span>
-              <p>同一个二维点阵 <span class="kl-math" data-tex="\mathcal{L}(\mathbf{B})">ℒ(<b>B</b>)</span> 有无穷多组基。攻击者手里的公钥往往是一组<strong>夹角极小、高度倾斜的「坏基」</strong>（由短基乘上行列式为 ±1 的幺模整数矩阵生成）：此时直接四舍五入（Babai Rounding）会严重偏离真正的最近格点（CVP）。Gauss / LLL 规约通过逐步整数剪切 <span class="kl-math" data-tex="\mathbf{b}_2 \leftarrow \mathbf{b}_2 - \lfloor\mu\rceil\mathbf{b}_1"><b>b</b><sub>2</sub> ← <b>b</b><sub>2</sub> − ⌊<i>μ</i>⌉<b>b</b><sub>1</sub></span> 与交换，在<strong>点阵位置分毫不动</strong>的前提下把平行四边形折叠成近似正交的短基。</p>
+              <span class="kl-intuition-kicker">💡 一句话原理</span>
+              <p>公钥常是高度倾斜的「坏基」，直接四舍五入（Babai）会严重偏离最近格点（CVP）。LLL 规约通过整数剪切 <span class="kl-math" data-tex="\mathbf{b}_2 \leftarrow \mathbf{b}_2 - \lfloor\mu\rceil\mathbf{b}_1"><b>b</b><sub>2</sub> ← <b>b</b><sub>2</sub> − ⌊<i>μ</i>⌉<b>b</b><sub>1</sub></span>，在<strong>格点分毫不动</strong>下折叠出近似正交短基。</p>
             </div>
             <div class="kl-intuition-col is-try">
-              <span class="kl-intuition-kicker">🎛️ 动手试试 · Try It</span>
-              <p>在画布上<strong>按住拖拽金色目标点 <i>t</i></strong> 观察坏基下的红色舍入误差；点击 <strong>Step Gauss / LLL</strong> 单步观察平行四边形的幺模剪切折叠，或点 <strong>Auto LLL Reduce</strong> 一键锁定最近格点！</p>
+              <span class="kl-intuition-kicker">🎛️ 动手试试</span>
+              <p><strong>按住拖拽金色目标点 <i>t</i></strong>，点 <strong>Step</strong> 单步剪切或 <strong>Auto LLL Reduce</strong> 一键锁定最近格点。</p>
             </div>
+            <figure class="sc-art-plate">
+              <div class="sc-art-frame">
+                <img src="/img/art/curiosity-lattice.png" alt="Copperplate illustration of 2D lattice basis reduction folding skewed parallelograms into an orthogonal CVP grid" width="640" height="400" loading="lazy" decoding="async" />
+              </div>
+              <figcaption class="sc-art-cap"><span class="kl-mono">Plate I</span><span>Unimodular Shear</span></figcaption>
+            </figure>
           </div>
 
           <div class="sc-stage-wrap">
@@ -122,15 +148,21 @@
           <a href="/laconic/" class="sc-card-link">关联文章：KalmarCTF Laconic (0 Solves) ↗</a>
         </header>
         <div class="sc-card-body">
-          <div class="kl-intuition-card">
+          <div class="kl-intuition-card has-art-plate">
             <div class="kl-intuition-col">
-              <span class="kl-intuition-kicker">💡 核心直觉 · Digit Decomposition</span>
-              <p>在 RLWE / FHEW 全同态加密中，密文自带微小的初始误差 <i>e</i>。若直接将密文乘以大标量 <i>c</i> ∈ ℤ<sub>4096</sub>，噪声会瞬间放大为 <i>c · e</i> 并冲破解密红线 <i>q</i>/4 = 1024。<strong>Gadget 分解</strong>将大数 <i>c</i> 拆成有符号 <i>B</i> 进制短向量 <span class="kl-math" data-tex="\mathbf{g}^{-1}(c) = (c_0, \dots, c_{\ell-1})"><b>g</b><sup>−1</sup>(<i>c</i>) = (<i>c</i><sub>0</sub>, …, <i>c</i><sub><i>ℓ</i>−1</sub>)</span>，与预先加密好的幂次密文 <span class="kl-math" data-tex="B^i"><i>B</i><sup><i>i</i></sup></span> 做内积：<strong>代数结果依然精确等于 <i>c</i> mod <i>q</i>，但噪声仅线性乘上极小的各位数码 Σ|<i>c<sub>i</sub></i>|·|<i>e</i>|</strong>！</p>
+              <span class="kl-intuition-kicker">💡 一句话原理</span>
+              <p>密文直乘大标量 <i>c</i> 会令误差 <i>c·e</i> 冲破解密红线 <i>q</i>/4。Gadget 分解将 <i>c</i> 拆成 <i>B</i> 进制短数码向量 <span class="kl-math" data-tex="\mathbf{g}^{-1}(c)"><b>g</b><sup>−1</sup>(<i>c</i>)</span> 做内积：<strong>代数结果不变，噪声仅线性乘上极小数码和 Σ|<i>c<sub>i</sub></i>|·|<i>e</i>|</strong>。</p>
             </div>
             <div class="kl-intuition-col is-try">
-              <span class="kl-intuition-kicker">🎛️ 动手试试 · Try It</span>
-              <p>拖动下方滑块调整乘数 <strong><i>c</i></strong>、基数 <strong><i>B</i></strong>（观察密钥维数 <i>ℓ</i> 与控噪力度的权衡）和初始误差 <strong>|<i>e</i>|</strong>；点击右上角按钮还可复现 <strong>Laconic</strong> 零解赛题中恶意提交超界数码触发的噪声溢出漏洞！</p>
+              <span class="kl-intuition-kicker">🎛️ 动手试试</span>
+              <p>拖动 <strong><i>c</i> / <i>B</i> / |<i>e</i>|</strong> 观察控噪权衡，或点右上角复现 <strong>Laconic</strong> 超界数码溢出漏洞。</p>
             </div>
+            <figure class="sc-art-plate">
+              <div class="sc-art-frame">
+                <img src="/img/art/curiosity-gadget.png" alt="Copperplate illustration of a high-amplitude noise wave decomposing through a crystal prism into quantized isometric limbs" width="640" height="400" loading="lazy" decoding="async" />
+              </div>
+              <figcaption class="sc-art-cap"><span class="kl-mono">Plate II</span><span>Gadget Prism</span></figcaption>
+            </figure>
           </div>
 
           <div class="sc-stage-wrap">
@@ -174,15 +206,21 @@
           <a href="/#publications" class="sc-card-link">返回学术论文展厅 ↗</a>
         </header>
         <div class="sc-card-body">
-          <div class="kl-intuition-card">
+          <div class="kl-intuition-card has-art-plate">
             <div class="kl-intuition-col">
-              <span class="kl-intuition-kicker">💡 核心直觉 · Differential Polar Form</span>
-              <p>求解随机多变量二次（MQ）方程组是 NP-Hard 问题。Unbalanced Oil &amp; Vinegar (UOV) 签名将变量分为 <i>v</i> 个「醋变量（Vinegar）」与 <i>o</i> 个「油变量（Oil）」：中心映射 <i>ℱ</i> 允许醋×醋、醋×油交叉项，唯独令<strong>油×油二次项恒为零</strong>！因此随机固定醋变量后，二次方程瞬间退化为可秒解的<strong>线性方程组</strong>；再用秘密仿射变换 <i>𝒯</i> 把油醋彻底搅匀发布为公钥 <i>𝒫 = ℱ ∘ 𝒯</i>。而密码分析的突破口正是对称极形式 <span class="kl-math" data-tex="f'(\mathbf{x},\mathbf{y}) = f(\mathbf{x}+\mathbf{y}) - f(\mathbf{x}) - f(\mathbf{y}) + f(\mathbf{0}) = \mathbf{x}^\top(Q+Q^\top)\mathbf{y}"><i>f′</i>(<b>x</b>, <b>y</b>) = <b>x</b><sup>⊤</sup>(<i>Q</i> + <i>Q</i><sup>⊤</sup>)<b>y</b></span>。</p>
+              <span class="kl-intuition-kicker">💡 一句话原理</span>
+              <p>UOV 中心映射令<strong>油×油二次项恒为零</strong>（固定醋变量即退化为线性方程组），再用秘密仿射变换 <i>𝒯</i> 搅匀发布公钥 <i>𝒫 = ℱ ∘ 𝒯</i>。对称极形式 <span class="kl-math" data-tex="\mathbf{x}^\top(Q+Q^\top)\mathbf{y}"><b>x</b><sup>⊤</sup>(<i>Q</i> + <i>Q</i><sup>⊤</sup>)<b>y</b></span> 正是还原陷门结构的透视镜。</p>
             </div>
             <div class="kl-intuition-col is-try">
-              <span class="kl-intuition-kicker">🎛️ 动手试试 · Try It</span>
-              <p>点击 <strong>Public Key P (Scrambled)</strong> 与 <strong>Unmix Trapdoor T⁻¹</strong>（或直接点击矩阵画布）观察稠密随机二次型如何退相干显露出右下角 <strong>4×4 全零 Oil × Oil 绿色陷门块</strong>；鼠标悬停矩阵单元可查看对应交叉项。</p>
+              <span class="kl-intuition-kicker">🎛️ 动手试试</span>
+              <p>切换 <strong>Public Key P</strong> 与 <strong>Unmix Trapdoor T⁻¹</strong>（或点矩阵），看右下角显露 <strong>4×4 全零绿色陷门块</strong>。</p>
             </div>
+            <figure class="sc-art-plate">
+              <div class="sc-art-frame">
+                <img src="/img/art/curiosity-uov.png" alt="Copperplate illustration of a separatory alembic decoupling golden oil from cobalt vinegar beside a 10x10 matrix exposing a 4x4 zero trapdoor block" width="640" height="400" loading="lazy" decoding="async" />
+              </div>
+              <figcaption class="sc-art-cap"><span class="kl-mono">Plate III</span><span>Oil × Vinegar</span></figcaption>
+            </figure>
           </div>
 
           <div class="sc-stage-wrap">
@@ -205,6 +243,15 @@
   </div>
 </div>
 
+    <div class="kl-colophon-seal" role="complementary" aria-label="Archival colophon">
+      <div class="kl-colophon-rule" aria-hidden="true"></div>
+      <button type="button" class="kl-colophon-btn" data-scroll-top title="Scroll back to top">
+        <img class="kl-colophon-img" src="/img/art/colophon-seal.png" alt="A3* Voronoi Dual Lattice Ex Libris Seal" width="512" height="512" loading="lazy" decoding="async" />
+        <span class="kl-colophon-caption">A₃* · Ex Libris · Hao Jiang</span>
+      </button>
+      <div class="kl-colophon-rule" aria-hidden="true"></div>
+    </div>
+
         <footer>
     <div class="inner">
         <div class="links">
@@ -224,12 +271,12 @@
                 <a target="_blank" rel="noopener" href="https://github.com/D33BaT0" class="item">GitHub</a>
                 <a target="_blank" rel="noopener" href="https://twitter.com/De3bato" class="item">Twitter</a>
                 <a target="_blank" rel="noopener" href="https://space.bilibili.com/324843873" class="item">Bilibili</a>
-                <a href="mailto:2546664446@qq.com" class="item">Email</a>
+                <a href="mailto:deebato511@gmail.com" class="item">Email</a>
             </div>
         </div>
-        <span>&copy; 2026 Hao Jiang<br>Powered by <a href="http://hexo.io/" target="_blank">Hexo</a> </span>
+        <span>&copy; 2026 Hao Jiang<br>Powered by <a href="https://hexo.io/" target="_blank" rel="noopener">Hexo</a> </span>
         <br>
-        <span class="footer-extra-description">Life is a struggle,but you can fight against it...</span>
+        <span class="footer-extra-description">Life is a struggle, but you can fight against it...</span>
         <br>
         <div class="color-scheme-toggle" role="radiogroup" id="theme-color-scheme-toggle">
             <label>
@@ -248,7 +295,7 @@
     </div>
 </footer>
 
-<script src="/js/main.js?v=20261220c"></script>
-<script src="/js/curiosities-lab.js?v=20261220c"></script>
+<script src="/js/main.js?v=20261226d"></script>
+<script src="/js/curiosities-lab.js?v=20261226d"></script>
     </body>
 </html>

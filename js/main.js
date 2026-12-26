@@ -334,6 +334,14 @@
         setTimeout(() => { gInput.focus(); }, 20);
     }
 
+    document.addEventListener("click", (ev) => {
+        var topBtn = ev.target && ev.target.closest && ev.target.closest("[data-scroll-top]");
+        if (topBtn) {
+            ev.preventDefault();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+    });
+
     document.addEventListener("keydown", (ev) => {
         if (typeof window.__klOpenCmdk === "function") return; /* handled by notebook-lab.js */
         if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") {
