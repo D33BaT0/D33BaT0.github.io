@@ -92,6 +92,7 @@ nav .nav-item.is-current::after {
 }
 
 .kl-nav-cmdk,
+.kl-nav-lang-btn,
 .kl-nav-theme-btn {
   display: inline-flex;
   align-items: center;
@@ -111,21 +112,66 @@ nav .nav-item.is-current::after {
   transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
 }
 
+.kl-nav-lang-btn {
+  gap: 2.5px;
+  padding: 0 8px;
+  letter-spacing: 0.01em;
+}
+
+.kl-nav-lang-btn .kl-lang-opt {
+  color: var(--kl-muted);
+  opacity: 0.68;
+  transition: color 0.16s ease, opacity 0.16s ease;
+}
+
+.kl-nav-lang-btn .kl-lang-opt.is-zh {
+  font-family: var(--kl-font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.kl-nav-lang-btn .kl-lang-opt.is-active {
+  color: var(--kl-fg);
+  opacity: 1;
+  font-weight: 700;
+}
+
+.kl-nav-lang-btn .kl-lang-sep {
+  color: var(--kl-rule-strong);
+  font-size: 10.5px;
+}
+
 .kl-nav-theme-btn {
   width: 28px;
   padding: 0;
 }
 
 .kl-nav-cmdk:hover,
+.kl-nav-lang-btn:hover,
 .kl-nav-theme-btn:hover {
   border-color: var(--kl-accent);
   color: var(--kl-accent);
   background: var(--kl-accent-soft);
 }
 
+.kl-nav-lang-btn:hover .kl-lang-opt.is-active {
+  color: var(--kl-accent);
+}
+
 .kl-nav-cmdk:active,
+.kl-nav-lang-btn:active,
 .kl-nav-theme-btn:active {
   transform: scale(0.95);
+}
+
+html[data-lang="en"] .kl-lang-zh-only,
+body[data-lang="en"] .kl-lang-zh-only {
+  display: none !important;
+}
+
+html[data-lang="zh"] .kl-lang-en-only,
+body[data-lang="zh"] .kl-lang-en-only {
+  display: none !important;
 }
 
 @media screen and (max-width: 600px) {

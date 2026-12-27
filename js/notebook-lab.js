@@ -500,6 +500,15 @@
       } catch (err) {}
     }
   }
+  window.__klRenderMath = renderAllMath;
+  window.__klSyncLiquidPills = syncAllLiquidPills;
+
+  function isZhLang() {
+    return !!(window.__klI18n && window.__klI18n.isZh());
+  }
+  function tr(en, zh) {
+    return isZhLang() ? zh : en;
+  }
 
   function resizeTask(task) {
     var r = task.el.getBoundingClientRect();
@@ -7147,7 +7156,7 @@
     if (btn) {
       btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
       var lbl = btn.querySelector(".kl-acc-label");
-      if (lbl) lbl.textContent = isOpen ? "Hide Demo" : "Live Demo";
+      if (lbl) lbl.textContent = isOpen ? tr("Hide Demo", "收起演示") : tr("Live Demo", "交互演示");
     }
     syncDrawerCanvasSleep();
     if (isOpen) {
@@ -7404,28 +7413,35 @@
       if (tr === "all") setPubListExpanded(pubListExpanded, false);
       else setPubListExpanded(listVis > 0, false);
       if (pubList) pubList.classList.toggle("kl-hidden", listVis === 0);
-      if (pubListCount) pubListCount.textContent = listVis === 1 ? "1 paper" : (listVis + " papers");
+      if (pubListCount) pubListCount.textContent = isZhLang() ? (listVis + " 篇论文") : (listVis === 1 ? "1 paper" : (listVis + " papers"));
       kickCanvases();
     });
   }
 
   var ltNotes = [
-    "Solana revised Accounts Lattice Hash security considerations in SIMD-0215 (PR #669).",
-    "Commonware updated storage lattice-hash parameterization following two-bit lifting.",
-    "Mysten Labs evaluated ternary SIS collision margins for authenticated state commitments.",
-    "Zcash ecosystem reviewed homomorphic lattice-hash parameters against k-tree lifting.",
-    "Kaspa consensus researchers referenced ternary SIS collision bounds.",
-    "Sei Labs published a formal FlatKV security assessment evaluating LtHash16 collision bounds under two-bit lifting."
+    { en: "Solana revised Accounts Lattice Hash security considerations in SIMD-0215 (PR #669).", zh: "Solana 在 SIMD-0215（PR #669）中修订了 Accounts Lattice Hash 的安全性评估。" },
+    { en: "Commonware updated storage lattice-hash parameterization following two-bit lifting.", zh: "Commonware 依据 2-bit 提升攻击更新了存储格哈希参数配置。" },
+    { en: "Mysten Labs evaluated ternary SIS collision margins for authenticated state commitments.", zh: "Mysten Labs 针对认证状态承诺重新评估了三元 SIS 碰撞安全边界。" },
+    { en: "Zcash ecosystem reviewed homomorphic lattice-hash parameters against k-tree lifting.", zh: "Zcash 生态针对 k-tree 提升攻击复核了同态格哈希参数。" },
+    { en: "Kaspa consensus researchers referenced ternary SIS collision bounds.", zh: "Kaspa 共识研究团队引用了三元 SIS 碰撞复杂度边界。" },
+    { en: "Sei Labs published a formal FlatKV security assessment evaluating LtHash16 collision bounds under two-bit lifting.", zh: "Sei Labs 发布了 FlatKV 正式安全评估报告，分析 2-bit 提升攻击下的 LtHash16 碰撞界。" }
   ];
   var ltPills = document.querySelectorAll(".lt-pill");
   var ltNoteEl = document.getElementById("lt-note");
+  var ltActiveIdx = 0;
+  function renderLtNote() {
+    if (ltNoteEl && ltNotes[ltActiveIdx]) {
+      ltNoteEl.textContent = isZhLang() ? ltNotes[ltActiveIdx].zh : ltNotes[ltActiveIdx].en;
+    }
+  }
   for (var lp = 0; lp < ltPills.length; lp++) {
     ltPills[lp].addEventListener("click", function () {
-      var idx = parseInt(this.getAttribute("data-i"), 10) || 0;
+      ltActiveIdx = parseInt(this.getAttribute("data-i"), 10) || 0;
       for (var j = 0; j < ltPills.length; j++) ltPills[j].classList.toggle("active", ltPills[j] === this);
-      if (ltNoteEl && ltNotes[idx]) ltNoteEl.textContent = ltNotes[idx];
+      renderLtNote();
     });
   }
+  renderLtNote();
 
   var bibMap = {
     ptii: "@misc{minimax2026tiimceliece,\n  author = {{MiniMax Cyber Team}},\n  title = {TII McEliece: Primal-Shortened ISD Key Recovery},\n  howpublished = {MiniMax Research Technical Report},\n  year = {2026},\n  url = {https://github.com/MiniMax-AI/Research/tree/main/Cryptography/TII-McEliece}\n}",
@@ -7456,46 +7472,46 @@
     var key = btn.getAttribute("data-bib"), label = btn.getAttribute("data-bib-label") || "BibTeX";
     var entry = bibMap[key] || "";
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(entry).then(function () { showToast("Copied BibTeX · " + label); }).catch(function () {});
+      navigator.clipboard.writeText(entry).then(function () { showToast(tr("Copied BibTeX · ", "已复制 BibTeX · ") + label); }).catch(function () {});
     }
     if (typeof window.__klOpenBib === "function") window.__klOpenBib(label, entry);
-    else showToast("BibTeX ready · " + label);
+    else showToast(tr("BibTeX ready · ", "BibTeX 已就绪 · ") + label);
   });
 
-  /* 17. COMPETITIONS LEDGER (32 VERIFIED RECORDS, ENGLISH-ONLY STANDINGS) */
+  /* 17. COMPETITIONS LEDGER (32 VERIFIED BILINGUAL RECORDS) */
   var competitions = [
-    { y: "2026", r: "World #4", tone: "gold", title: "GCC World 2026 全球总决赛", team: "China Team (中国队队长)", loc: "Dubai, UAE", cat: "ctf", feat: true, top: true, emph: true },
-    { y: "2026", r: "Runner-up", tone: "gold", title: "第十届“强网杯” · 量子与抗量子专项赛", team: "线下总决赛", loc: "Zhengzhou, China", cat: "crypto", feat: true },
-    { y: "2026", r: "Runner-up", tone: "teal", title: "第二届“湾区杯”网络安全大赛 · 个人组", team: "怕秀到其他人", loc: "Guangzhou, China", cat: "ctf", feat: true },
-    { y: "2026", r: "Runner-up", tone: "teal", title: "第四届 AliyunCTF 2026 总决赛", team: "NeSE", loc: "Hangzhou, China", cat: "ctf", feat: true },
-    { y: "2025", r: "World #1", tone: "gold", title: "CTFtime 2025 世界排名", team: "r3kapig", loc: "Global", cat: "ctf", feat: true, top: true, emph: true },
-    { y: "2025", r: "Champion", tone: "gold", title: "0CTF 2025", team: "r3kapig", loc: "Shanghai, China", cat: "ctf", feat: true, top: true },
-    { y: "2025", r: "Champion", tone: "gold", title: "ASIS CTF Finals 2025", team: "r3kapig", loc: "Global", cat: "ctf", feat: true },
-    { y: "2025", r: "Champion", tone: "gold", title: "N1CTF 2025", team: "NeSE", loc: "Global", cat: "ctf", feat: true },
-    { y: "2025", r: "Champion", tone: "gold", title: "第三届“京麒CTF”国际安全挑战赛总决赛", team: "NeSE", loc: "Beijing, China", cat: "ctf", feat: true },
-    { y: "2025", r: "Runner-up", tone: "teal", title: "Crypto CTF 2025", team: "NeSE", loc: "Global", cat: "crypto", feat: true },
-    { y: "2024", r: "World #4", tone: "gold", title: "DEF CON 32 CTF 总决赛", team: "RepokemonedCollections", loc: "Las Vegas, USA", cat: "ctf", feat: true, top: true },
-    { y: "2024", r: "Champion", tone: "gold", title: "HKCERT CTF 2024 总决赛", team: "r3kapig", loc: "Hong Kong, China", cat: "ctf", feat: true },
-    { y: "2024", r: "1st Prize", tone: "gold", title: "第九届全国高校密码数学挑战赛总决赛", team: "", loc: "Qingdao, China", cat: "crypto", feat: true },
-    { y: "2024", r: "Champion", tone: "gold", title: "N1CTF 2024", team: "NeSE", loc: "Global", cat: "ctf", feat: true },
-    { y: "2024", r: "Champion", tone: "gold", title: "RCTF 2024", team: "L-team", loc: "Global", cat: "ctf", feat: true },
-    { y: "2024", r: "4th Place", tone: "blue", title: "Crypto CTF 2024", team: "YeYe5", loc: "Global", cat: "crypto", feat: false },
-    { y: "2023", r: "World #7", tone: "blue", title: "DEF CON 31 CTF 总决赛", team: "P1G_BuT_S4D", loc: "Las Vegas, USA", cat: "ctf", feat: true },
-    { y: "2023", r: "World #5", tone: "blue", title: "CTFtime 2023 世界排名", team: "r3kapig", loc: "Global", cat: "ctf", feat: false },
-    { y: "2023", r: "Runner-up", tone: "gold", title: "“强网杯”密码数学专项赛", team: "线下决赛", loc: "Zhengzhou, China", cat: "crypto", feat: true },
-    { y: "2023", r: "Champion", tone: "gold", title: "第十六届全国大学生信息安全竞赛创新实践能力赛初赛", team: "L-team 队长 · 团队与个人全国第一", loc: "Hefei, China", cat: "ctf", feat: true, top: true, emph: true },
-    { y: "2023", r: "Runner-up", tone: "teal", title: "DiceCTF 2023", team: "r3kapig", loc: "Global", cat: "ctf", feat: true },
-    { y: "2023", r: "Runner-up", tone: "teal", title: "Balsn CTF 2023", team: "r3kapig", loc: "Global", cat: "ctf", feat: false },
-    { y: "2023", r: "3rd Place", tone: "teal", title: "N1CTF 2023", team: "El3ctronic 联队", loc: "Global", cat: "ctf", feat: false },
-    { y: "2023", r: "Quals Runner-up", tone: "teal", title: "第七届“强网杯”全国网络安全挑战赛", team: "L-team", loc: "Zhengzhou, China", cat: "ctf", feat: false },
-    { y: "2023", r: "2nd Prize", tone: "teal", title: "AliyunCTF 2023", team: "El3ctronic 联队", loc: "Hangzhou, China", cat: "ctf", feat: false },
-    { y: "2023", r: "Finals #4", tone: "blue", title: "首届“京麒CTF”线下总决赛", team: "El3ctronic 联队", loc: "Beijing, China", cat: "ctf", feat: false },
-    { y: "2023", r: "4th Place", tone: "blue", title: "*CTF (StarCTF) 2023", team: "L-team", loc: "Global", cat: "ctf", feat: false },
-    { y: "2023", r: "Finals #4", tone: "blue", title: "0CTF / TCTF RisingStar CTF 2023", team: "L-team", loc: "Shanghai, China", cat: "ctf", feat: false },
-    { y: "2022", r: "1st Prize", tone: "gold", title: "全国密码技术竞赛总决赛", team: "线下总决赛", loc: "Wuhan, China", cat: "crypto", feat: true },
-    { y: "2022", r: "Champion", tone: "gold", title: "西湖论剑 · 中国杭州网络安全技能大赛初赛", team: "L-team", loc: "Hangzhou, China", cat: "ctf", feat: true },
-    { y: "2022", r: "3rd Prize", tone: "blue", title: "XCTF Final & 第六届“强网杯”", team: "L-team", loc: "Nanjing & Zhengzhou, China", cat: "ctf", feat: false },
-    { y: "2021", r: "Collegiate 3rd", tone: "teal", title: "腾讯 TCTF · RisingStar CTF", team: "L-team", loc: "Shanghai, China", cat: "ctf", feat: false }
+    { y: "2026", r: "World #4", rZh: "全球第 4", tone: "gold", title: "GCC World 2026 Finals", titleZh: "GCC World 2026 全球总决赛", team: "China Team (Captain)", teamZh: "China Team（中国队队长）", loc: "Dubai, UAE", locZh: "阿联酋迪拜", cat: "ctf", feat: true, top: true, emph: true },
+    { y: "2026", r: "Runner-up", rZh: "亚军", tone: "gold", title: "10th QiangWang Cup · Quantum & PQC Track", titleZh: "第十届“强网杯” · 量子与抗量子专项赛", team: "On-site Finals", teamZh: "线下总决赛", loc: "Zhengzhou, China", locZh: "中国郑州", cat: "crypto", feat: true },
+    { y: "2026", r: "Runner-up", rZh: "亚军", tone: "teal", title: "2nd Bay Area Cup Cybersecurity Contest · Individual", titleZh: "第二届“湾区杯”网络安全大赛 · 个人组", team: "Individual Track", teamZh: "怕秀到其他人", loc: "Guangzhou, China", locZh: "中国广州", cat: "ctf", feat: true },
+    { y: "2026", r: "Runner-up", rZh: "亚军", tone: "teal", title: "4th AliyunCTF 2026 Finals", titleZh: "第四届 AliyunCTF 2026 总决赛", team: "NeSE", teamZh: "NeSE", loc: "Hangzhou, China", locZh: "中国杭州", cat: "ctf", feat: true },
+    { y: "2025", r: "World #1", rZh: "全球第 1", tone: "gold", title: "CTFtime 2025 Worldwide Ranking", titleZh: "CTFtime 2025 世界排名", team: "r3kapig", teamZh: "r3kapig", loc: "Global", locZh: "全球", cat: "ctf", feat: true, top: true, emph: true },
+    { y: "2025", r: "Champion", rZh: "冠军", tone: "gold", title: "0CTF 2025", titleZh: "0CTF 2025", team: "r3kapig", teamZh: "r3kapig", loc: "Shanghai, China", locZh: "中国上海", cat: "ctf", feat: true, top: true },
+    { y: "2025", r: "Champion", rZh: "冠军", tone: "gold", title: "ASIS CTF Finals 2025", titleZh: "ASIS CTF Finals 2025", team: "r3kapig", teamZh: "r3kapig", loc: "Global", locZh: "全球", cat: "ctf", feat: true },
+    { y: "2025", r: "Champion", rZh: "冠军", tone: "gold", title: "N1CTF 2025", titleZh: "N1CTF 2025", team: "NeSE", teamZh: "NeSE", loc: "Global", locZh: "全球", cat: "ctf", feat: true },
+    { y: "2025", r: "Champion", rZh: "冠军", tone: "gold", title: "3rd JingQi CTF International Finals", titleZh: "第三届“京麒CTF”国际安全挑战赛总决赛", team: "NeSE", teamZh: "NeSE", loc: "Beijing, China", locZh: "中国北京", cat: "ctf", feat: true },
+    { y: "2025", r: "Runner-up", rZh: "亚军", tone: "teal", title: "Crypto CTF 2025", titleZh: "Crypto CTF 2025", team: "NeSE", teamZh: "NeSE", loc: "Global", locZh: "全球", cat: "crypto", feat: true },
+    { y: "2024", r: "World #4", rZh: "全球第 4", tone: "gold", title: "DEF CON 32 CTF Finals", titleZh: "DEF CON 32 CTF 总决赛", team: "RepokemonedCollections", teamZh: "RepokemonedCollections", loc: "Las Vegas, USA", locZh: "美国拉斯维加斯", cat: "ctf", feat: true, top: true },
+    { y: "2024", r: "Champion", rZh: "冠军", tone: "gold", title: "HKCERT CTF 2024 Finals", titleZh: "HKCERT CTF 2024 总决赛", team: "r3kapig", teamZh: "r3kapig", loc: "Hong Kong, China", locZh: "中国香港", cat: "ctf", feat: true },
+    { y: "2024", r: "1st Prize", rZh: "一等奖", tone: "gold", title: "9th National Collegiate Crypto Math Challenge Finals", titleZh: "第九届全国高校密码数学挑战赛总决赛", team: "", teamZh: "", loc: "Qingdao, China", locZh: "中国青岛", cat: "crypto", feat: true },
+    { y: "2024", r: "Champion", rZh: "冠军", tone: "gold", title: "N1CTF 2024", titleZh: "N1CTF 2024", team: "NeSE", teamZh: "NeSE", loc: "Global", locZh: "全球", cat: "ctf", feat: true },
+    { y: "2024", r: "Champion", rZh: "冠军", tone: "gold", title: "RCTF 2024", titleZh: "RCTF 2024", team: "L-team", teamZh: "L-team", loc: "Global", locZh: "全球", cat: "ctf", feat: true },
+    { y: "2024", r: "4th Place", rZh: "第 4 名", tone: "blue", title: "Crypto CTF 2024", titleZh: "Crypto CTF 2024", team: "YeYe5", teamZh: "YeYe5", loc: "Global", locZh: "全球", cat: "crypto", feat: false },
+    { y: "2023", r: "World #7", rZh: "全球第 7", tone: "blue", title: "DEF CON 31 CTF Finals", titleZh: "DEF CON 31 CTF 总决赛", team: "P1G_BuT_S4D", teamZh: "P1G_BuT_S4D", loc: "Las Vegas, USA", locZh: "美国拉斯维加斯", cat: "ctf", feat: true },
+    { y: "2023", r: "World #5", rZh: "全球第 5", tone: "blue", title: "CTFtime 2023 Worldwide Ranking", titleZh: "CTFtime 2023 世界排名", team: "r3kapig", teamZh: "r3kapig", loc: "Global", locZh: "全球", cat: "ctf", feat: false },
+    { y: "2023", r: "Runner-up", rZh: "亚军", tone: "gold", title: "QiangWang Cup · Cryptographic Math Track", titleZh: "“强网杯”密码数学专项赛", team: "On-site Finals", teamZh: "线下决赛", loc: "Zhengzhou, China", locZh: "中国郑州", cat: "crypto", feat: true },
+    { y: "2023", r: "Champion", rZh: "全国第一", tone: "gold", title: "16th CISCN Innovation & Practice Quals", titleZh: "第十六届全国大学生信息安全竞赛创新实践能力赛初赛", team: "L-team Captain · #1 Team & Individual Nationally", teamZh: "L-team 队长 · 团队与个人全国第一", loc: "Hefei, China", locZh: "中国合肥", cat: "ctf", feat: true, top: true, emph: true },
+    { y: "2023", r: "Runner-up", rZh: "亚军", tone: "teal", title: "DiceCTF 2023", titleZh: "DiceCTF 2023", team: "r3kapig", teamZh: "r3kapig", loc: "Global", locZh: "全球", cat: "ctf", feat: true },
+    { y: "2023", r: "Runner-up", rZh: "亚军", tone: "teal", title: "Balsn CTF 2023", titleZh: "Balsn CTF 2023", team: "r3kapig", teamZh: "r3kapig", loc: "Global", locZh: "全球", cat: "ctf", feat: false },
+    { y: "2023", r: "3rd Place", rZh: "季军", tone: "teal", title: "N1CTF 2023", titleZh: "N1CTF 2023", team: "El3ctronic Alliance", teamZh: "El3ctronic 联队", loc: "Global", locZh: "全球", cat: "ctf", feat: false },
+    { y: "2023", r: "Quals Runner-up", rZh: "初赛亚军", tone: "teal", title: "7th QiangWang Cup National Cybersecurity Challenge", titleZh: "第七届“强网杯”全国网络安全挑战赛", team: "L-team", teamZh: "L-team", loc: "Zhengzhou, China", locZh: "中国郑州", cat: "ctf", feat: false },
+    { y: "2023", r: "2nd Prize", rZh: "二等奖", tone: "teal", title: "AliyunCTF 2023", titleZh: "AliyunCTF 2023", team: "El3ctronic Alliance", teamZh: "El3ctronic 联队", loc: "Hangzhou, China", locZh: "中国杭州", cat: "ctf", feat: false },
+    { y: "2023", r: "Finals #4", rZh: "总决赛第 4", tone: "blue", title: "1st JingQi CTF On-site Finals", titleZh: "首届“京麒CTF”线下总决赛", team: "El3ctronic Alliance", teamZh: "El3ctronic 联队", loc: "Beijing, China", locZh: "中国北京", cat: "ctf", feat: false },
+    { y: "2023", r: "4th Place", rZh: "第 4 名", tone: "blue", title: "*CTF (StarCTF) 2023", titleZh: "*CTF (StarCTF) 2023", team: "L-team", teamZh: "L-team", loc: "Global", locZh: "全球", cat: "ctf", feat: false },
+    { y: "2023", r: "Finals #4", rZh: "总决赛第 4", tone: "blue", title: "0CTF / TCTF RisingStar CTF 2023", titleZh: "0CTF / TCTF RisingStar CTF 2023", team: "L-team", teamZh: "L-team", loc: "Shanghai, China", locZh: "中国上海", cat: "ctf", feat: false },
+    { y: "2022", r: "1st Prize", rZh: "一等奖", tone: "gold", title: "National Cryptography Technology Competition Finals", titleZh: "全国密码技术竞赛总决赛", team: "On-site Finals", teamZh: "线下总决赛", loc: "Wuhan, China", locZh: "中国武汉", cat: "crypto", feat: true },
+    { y: "2022", r: "Champion", rZh: "冠军", tone: "gold", title: "West Lake Cyber Security Contest Quals", titleZh: "西湖论剑 · 中国杭州网络安全技能大赛初赛", team: "L-team", teamZh: "L-team", loc: "Hangzhou, China", locZh: "中国杭州", cat: "ctf", feat: true },
+    { y: "2022", r: "3rd Prize", rZh: "三等奖", tone: "blue", title: "XCTF Finals & 6th QiangWang Cup", titleZh: "XCTF Final & 第六届“强网杯”", team: "L-team", teamZh: "L-team", loc: "Nanjing & Zhengzhou, China", locZh: "中国南京 & 郑州", cat: "ctf", feat: false },
+    { y: "2021", r: "Collegiate 3rd", rZh: "高校组季军", tone: "teal", title: "Tencent TCTF · RisingStar CTF", titleZh: "腾讯 TCTF · RisingStar CTF", team: "L-team", teamZh: "L-team", loc: "Shanghai, China", locZh: "中国上海", cat: "ctf", feat: false }
   ];
 
   var standingTone = { gold: "is-gold", teal: "is-teal", blue: "is-blue" };
@@ -7522,12 +7538,14 @@
     compLimitState = typeof limit === "number" ? limit : Infinity;
     var podiumOnly = (compLimitState === 0);
     if (compLedgerEl) compLedgerEl.classList.toggle("is-podium-only", podiumOnly);
+    var zh = isZhLang();
 
     if (podiumOnly) {
       if (compMoreWrap) {
         compMoreWrap.innerHTML = '<div class="kl-more-actions">'
-          + '<button type="button" class="kl-more-btn is-ghost" data-comp-act="browse">Browse full ' + competitions.length + '-competition ledger ▾</button>'
-          + '</div>';
+          + '<button type="button" class="kl-more-btn is-ghost" data-comp-act="browse">'
+          + (zh ? ('展开全部 ' + competitions.length + ' 项竞赛记录 ▾') : ('Browse full ' + competitions.length + '-competition ledger ▾'))
+          + '</button></div>';
         compMoreWrap.style.display = "block";
       }
       return;
@@ -7548,24 +7566,28 @@
       var item = visible[k];
       var newYear = (item.y !== prevY);
       prevY = item.y;
+      var iRank = zh ? (item.rZh || item.r) : item.r;
+      var iTitle = zh ? (item.titleZh || item.title) : item.title;
+      var iTeam = zh ? (item.teamZh !== undefined ? item.teamZh : item.team) : item.team;
+      var iLoc = zh ? (item.locZh || item.loc) : item.loc;
       html += '<div class="kl-comp-row kl-row-enter' + (newYear ? ' is-year-start' : '') + (item.emph ? ' is-emph' : '') + '" style="--row-d:' + (Math.min(k, 10) * 18) + 'ms">'
         + '<span class="kl-mono kl-comp-year' + (newYear ? '' : ' is-repeat') + '">' + item.y + '</span>'
-        + '<span class="kl-standing ' + (standingTone[item.tone] || "is-blue") + '">' + item.r + '</span>'
-        + '<div class="kl-comp-main"><span class="kl-comp-title">' + item.title + '</span>'
-        + (item.team ? '<span class="kl-comp-team">' + item.team + '</span>' : '') + '</div>'
-        + '<span class="kl-comp-loc">' + item.loc + '</span></div>';
+        + '<span class="kl-standing ' + (standingTone[item.tone] || "is-blue") + '">' + iRank + '</span>'
+        + '<div class="kl-comp-main"><span class="kl-comp-title">' + iTitle + '</span>'
+        + (iTeam ? '<span class="kl-comp-team">' + iTeam + '</span>' : '') + '</div>'
+        + '<span class="kl-comp-loc">' + iLoc + '</span></div>';
     }
     compListEl.innerHTML = html;
     if (compMoreWrap) {
       var btns = "";
       if (cat === "top") {
-        btns += '<button type="button" class="kl-more-btn" data-comp-act="featured">Show 21 highlights ▾</button>';
-        btns += '<button type="button" class="kl-more-btn is-ghost" data-comp-act="all">Show all ' + competitions.length + ' records ▾</button>';
+        btns += '<button type="button" class="kl-more-btn" data-comp-act="featured">' + (zh ? '展开 21 项重点战绩 ▾' : 'Show 21 highlights ▾') + '</button>';
+        btns += '<button type="button" class="kl-more-btn is-ghost" data-comp-act="all">' + (zh ? ('展开全部 ' + competitions.length + ' 项记录 ▾') : ('Show all ' + competitions.length + ' records ▾')) + '</button>';
       } else {
         if (cat !== "all") {
-          btns += '<button type="button" class="kl-more-btn" data-comp-act="all">Show all ' + competitions.length + ' records ▾</button>';
+          btns += '<button type="button" class="kl-more-btn" data-comp-act="all">' + (zh ? ('展开全部 ' + competitions.length + ' 项记录 ▾') : ('Show all ' + competitions.length + ' records ▾')) + '</button>';
         }
-        btns += '<button type="button" class="kl-more-btn is-ghost" data-comp-act="top">Collapse to top 5 ▴</button>';
+        btns += '<button type="button" class="kl-more-btn is-ghost" data-comp-act="top">' + (zh ? '收起至精选 5 项 ▴' : 'Collapse to top 5 ▴') + '</button>';
       }
       compMoreWrap.innerHTML = '<div class="kl-more-actions">' + btns + '</div>';
       compMoreWrap.style.display = "block";
@@ -7621,20 +7643,20 @@
   }
 
   var authoringRoles = [
-    { grp: "lead", y: "2026", r: "中国队队长", tone: "gold", logo: "gcc", title: "GCC World 2026 · China Team", note: "World #4", crestMeta: "World #4 · Dubai", loc: "Dubai, UAE", top: true },
-    { grp: "lead", y: "2022–Present", r: "现任队长", tone: "gold", logo: "r3kapig", title: "r3kapig", note: "CTFtime 2025 World #1", crestMeta: "2022–Present · CTFtime ’25 #1", loc: "Global", top: true },
-    { grp: "lead", y: "2024–Present", r: "轮值队长", tone: "teal", logo: "nese", title: "Never Stop Exploiting (NeSE)", note: "", crestMeta: "2024–Present · China", loc: "China", top: true },
-    { grp: "lead", y: "2022–2023", r: "队长 & 密码负责人", tone: "blue", logo: "lteam", title: "L-team", note: "战队管理与密码组建设", loc: "Xi&#39;an, China" },
-    { grp: "lead", y: "2022–2023", r: "协会会长", tone: "blue", logo: "xdsec", title: "XDSEC 西电信息安全协会", note: "协会管理与建设", loc: "Xi&#39;an, China" },
-    { grp: "author", y: "2024", r: "决赛命题专家", tone: "gold", title: "第四届“网鼎杯”网络安全大赛", note: "", loc: "China", top: true },
-    { grp: "author", y: "2024–2025", r: "命题人", tone: "gold", title: "第八届、第九届“强网杯”全国网络安全挑战赛", note: "初赛 / 决赛", loc: "Zhengzhou, China", top: true },
-    { grp: "author", y: "2024", r: "命题 & 裁判", tone: "teal", title: "XCTF 国际网络攻防联赛总决赛", note: "", loc: "Chengdu, China", top: true },
-    { grp: "author", y: "2024–2026", r: "密码负责人", tone: "blue", title: "r3CTF 2024, 2025 & 2026", note: "", loc: "Global", top: true },
-    { grp: "author", y: "2023, 2025", r: "命题人", tone: "blue", title: "D^3CTF 2025 & AntCTF × D^3CTF 2023", note: "", loc: "China" },
-    { grp: "author", y: "2022", r: "特邀命题人", tone: "teal", title: "NYU CSAW CTF 2022", note: "", loc: "New York, USA" },
-    { grp: "author", y: "2023–2025", r: "特邀命题人", tone: "blue", title: "VNCTF", note: "", loc: "China" },
-    { grp: "author", y: "2021–2023", r: "组织 & 主命题", tone: "blue", title: "西安电子科技大学 Mini-L CTF", note: "", loc: "Xi&#39;an, China" },
-    { grp: "author", y: "2021", r: "命题人", tone: "blue", title: "全国中学生网络安全竞赛", note: "", loc: "China" }
+    { grp: "lead", y: "2026", yZh: "2026", r: "China Team Captain", rZh: "中国队队长", tone: "gold", logo: "gcc", title: "GCC World 2026 · China Team", titleZh: "GCC World 2026 · 中国代表队", note: "World #4", noteZh: "全球第 4", crestMeta: "World #4 · Dubai", crestMetaZh: "全球第 4 · 迪拜", loc: "Dubai, UAE", locZh: "阿联酋迪拜", top: true },
+    { grp: "lead", y: "2022–Present", yZh: "2022–至今", r: "Captain", rZh: "现任队长", tone: "gold", logo: "r3kapig", title: "r3kapig", titleZh: "r3kapig", note: "CTFtime 2025 World #1", noteZh: "CTFtime 2025 世界第一", crestMeta: "2022–Present · CTFtime ’25 #1", crestMetaZh: "2022–至今 · CTFtime ’25 全球第 1", loc: "Global", locZh: "全球", top: true },
+    { grp: "lead", y: "2024–Present", yZh: "2024–至今", r: "Rotating Captain", rZh: "轮值队长", tone: "teal", logo: "nese", title: "Never Stop Exploiting (NeSE)", titleZh: "Never Stop Exploiting (NeSE)", note: "", noteZh: "", crestMeta: "2024–Present · China", crestMetaZh: "2024–至今 · 中国", loc: "China", locZh: "中国", top: true },
+    { grp: "lead", y: "2022–2023", yZh: "2022–2023", r: "Captain & Crypto Lead", rZh: "队长 & 密码负责人", tone: "blue", logo: "lteam", title: "L-team", titleZh: "L-team", note: "Team leadership & cryptography group", noteZh: "战队管理与密码组建设", loc: "Xi&#39;an, China", locZh: "中国西安" },
+    { grp: "lead", y: "2022–2023", yZh: "2022–2023", r: "President", rZh: "协会会长", tone: "blue", logo: "xdsec", title: "XDSEC (Xidian InfoSec Association)", titleZh: "XDSEC 西电信息安全协会", note: "Student association leadership", noteZh: "协会管理与建设", loc: "Xi&#39;an, China", locZh: "中国西安" },
+    { grp: "author", y: "2024", yZh: "2024", r: "Finals Problem Setter", rZh: "决赛命题专家", tone: "gold", title: "4th WangDing Cup Cybersecurity Competition", titleZh: "第四届“网鼎杯”网络安全大赛", note: "", noteZh: "", loc: "China", locZh: "中国", top: true },
+    { grp: "author", y: "2024–2025", yZh: "2024–2025", r: "Problem Setter", rZh: "命题人", tone: "gold", title: "8th & 9th QiangWang Cup National Challenge", titleZh: "第八届、第九届“强网杯”全国网络安全挑战赛", note: "Quals / Finals", noteZh: "初赛 / 决赛", loc: "Zhengzhou, China", locZh: "中国郑州", top: true },
+    { grp: "author", y: "2024", yZh: "2024", r: "Author & Judge", rZh: "命题 & 裁判", tone: "teal", title: "XCTF International League Finals", titleZh: "XCTF 国际网络攻防联赛总决赛", note: "", noteZh: "", loc: "Chengdu, China", locZh: "中国成都", top: true },
+    { grp: "author", y: "2024–2026", yZh: "2024–2026", r: "Crypto Lead", rZh: "密码负责人", tone: "blue", title: "r3CTF 2024, 2025 & 2026", titleZh: "r3CTF 2024, 2025 & 2026", note: "", noteZh: "", loc: "Global", locZh: "全球", top: true },
+    { grp: "author", y: "2023, 2025", yZh: "2023, 2025", r: "Problem Setter", rZh: "命题人", tone: "blue", title: "D^3CTF 2025 & AntCTF × D^3CTF 2023", titleZh: "D^3CTF 2025 & AntCTF × D^3CTF 2023", note: "", noteZh: "", loc: "China", locZh: "中国" },
+    { grp: "author", y: "2022", yZh: "2022", r: "Invited Author", rZh: "特邀命题人", tone: "teal", title: "NYU CSAW CTF 2022", titleZh: "NYU CSAW CTF 2022", note: "", noteZh: "", loc: "New York, USA", locZh: "美国纽约" },
+    { grp: "author", y: "2023–2025", yZh: "2023–2025", r: "Invited Author", rZh: "特邀命题人", tone: "blue", title: "VNCTF", titleZh: "VNCTF", note: "", noteZh: "", loc: "China", locZh: "中国" },
+    { grp: "author", y: "2021–2023", yZh: "2021–2023", r: "Organizer & Lead Author", rZh: "组织 & 主命题", tone: "blue", title: "Xidian University Mini-L CTF", titleZh: "西安电子科技大学 Mini-L CTF", note: "", noteZh: "", loc: "Xi&#39;an, China", locZh: "中国西安" },
+    { grp: "author", y: "2021", yZh: "2021", r: "Problem Setter", rZh: "命题人", tone: "blue", title: "National High School Cybersecurity Contest", titleZh: "全国中学生网络安全竞赛", note: "", noteZh: "", loc: "China", locZh: "中国" }
   ];
 
   var leadCrestsEl = document.getElementById("lead-crests");
@@ -7647,6 +7669,7 @@
   function renderAuthoring(rcat) {
     if (!authEl) return;
     roleCatState = rcat;
+    var zh = isZhLang();
     var aHtml = "", prevGrp = "", rowK = 0;
     var counts = { lead: 5, author: 9 };
 
@@ -7659,9 +7682,9 @@
           cHtml += '<div class="kl-lead-crest kl-row-enter" data-tone="' + (cr.tone || "gold") + '" style="--row-d:' + (ci * 26) + 'ms">'
             + '<div class="kl-lead-crest-emblem">' + roleLogoHtml(cr.logo, "lg") + '</div>'
             + '<div class="kl-lead-crest-body">'
-            + '<span class="kl-lead-crest-role">' + cr.r + '</span>'
-            + '<h3 class="kl-lead-crest-title">' + cr.title + '</h3>'
-            + '<span class="kl-lead-crest-meta">' + (cr.crestMeta || cr.y) + '</span>'
+            + '<span class="kl-lead-crest-role">' + (zh ? (cr.rZh || cr.r) : cr.r) + '</span>'
+            + '<h3 class="kl-lead-crest-title">' + (zh ? (cr.titleZh || cr.title) : cr.title) + '</h3>'
+            + '<span class="kl-lead-crest-meta">' + (zh ? (cr.crestMetaZh || cr.crestMeta || cr.yZh || cr.y) : (cr.crestMeta || cr.y)) + '</span>'
             + '</div></div>';
         }
         leadCrestsEl.innerHTML = cHtml;
@@ -7682,31 +7705,36 @@
       if (rcat === "all" && a.grp !== prevGrp) {
         prevGrp = a.grp;
         var isOpen = !!roleGrpOpen[a.grp];
-        var lbl = a.grp === "lead" ? "Leadership & Community" : "Challenge Authoring & Judging";
+        var lbl = a.grp === "lead" ? tr("Leadership & Community", "团队管理与社区建设") : tr("Challenge Authoring & Judging", "赛事命题与裁判");
         aHtml += '<button type="button" class="kl-role-group-row is-toggle' + (isOpen ? '' : ' is-collapsed') + '" data-role-grp="' + a.grp + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '">'
           + '<span>' + lbl + '</span>'
-          + '<span class="kl-role-group-meta"><span>' + (isOpen ? 'Hide ' : 'Show ') + counts[a.grp] + '</span>' + ROLE_CHEV + '</span></button>';
+          + '<span class="kl-role-group-meta"><span>' + (isOpen ? tr('Hide ', '收起 ') : tr('Show ', '展开 ')) + counts[a.grp] + '</span>' + ROLE_CHEV + '</span></button>';
       }
       if (rcat === "all" && !roleGrpOpen[a.grp]) continue;
       var lHtml = roleLogoHtml(a.logo, "md");
+      var aYear = zh ? (a.yZh || a.y) : a.y;
+      var aRole = zh ? (a.rZh || a.r) : a.r;
+      var aTitle = zh ? (a.titleZh || a.title) : a.title;
+      var aNote = zh ? (a.noteZh !== undefined ? a.noteZh : a.note) : a.note;
+      var aLoc = zh ? (a.locZh || a.loc) : a.loc;
       aHtml += '<div class="kl-auth-row kl-row-enter" style="--row-d:' + (Math.min(rowK, 10) * 18) + 'ms">'
-        + '<span class="kl-mono kl-comp-year">' + a.y + '</span>'
-        + '<span class="kl-standing ' + (standingTone[a.tone] || "is-blue") + '">' + a.r + '</span>'
-        + '<div class="kl-comp-main"><span class="kl-comp-title-wrap">' + lHtml + '<span class="kl-comp-title">' + a.title + '</span></span>'
-        + (a.note ? '<span class="kl-comp-team">' + a.note + '</span>' : '') + '</div>'
-        + '<span class="kl-comp-loc">' + a.loc + '</span></div>';
+        + '<span class="kl-mono kl-comp-year">' + aYear + '</span>'
+        + '<span class="kl-standing ' + (standingTone[a.tone] || "is-blue") + '">' + aRole + '</span>'
+        + '<div class="kl-comp-main"><span class="kl-comp-title-wrap">' + lHtml + '<span class="kl-comp-title">' + aTitle + '</span></span>'
+        + (aNote ? '<span class="kl-comp-team">' + aNote + '</span>' : '') + '</div>'
+        + '<span class="kl-comp-loc">' + aLoc + '</span></div>';
       rowK++;
     }
     authEl.innerHTML = aHtml;
     if (roleMoreWrap) {
       var rBtns = "";
       if (rcat === "top") {
-        rBtns = '<button type="button" class="kl-more-btn is-ghost" data-role-act="all">Show all ' + authoringRoles.length + ' roles ▾</button>';
+        rBtns = '<button type="button" class="kl-more-btn is-ghost" data-role-act="all">' + (zh ? ('展开全部 ' + authoringRoles.length + ' 项经历 ▾') : ('Show all ' + authoringRoles.length + ' roles ▾')) + '</button>';
       } else {
         if (rcat !== "all") {
-          rBtns += '<button type="button" class="kl-more-btn" data-role-act="all">Show all ' + authoringRoles.length + ' roles ▾</button>';
+          rBtns += '<button type="button" class="kl-more-btn" data-role-act="all">' + (zh ? ('展开全部 ' + authoringRoles.length + ' 项经历 ▾') : ('Show all ' + authoringRoles.length + ' roles ▾')) + '</button>';
         }
-        rBtns += '<button type="button" class="kl-more-btn is-ghost" data-role-act="top">Collapse to key roles ▴</button>';
+        rBtns += '<button type="button" class="kl-more-btn is-ghost" data-role-act="top">' + (zh ? '收起至核心职务 ▴' : 'Collapse to key roles ▴') + '</button>';
       }
       roleMoreWrap.innerHTML = '<div class="kl-more-actions">' + rBtns + '</div>';
       roleMoreWrap.style.display = "block";
@@ -7754,31 +7782,32 @@
   syncRoleTabs("top");
   renderAuthoring("top");
 
-  /* 19. WRITEUPS & TECHNICAL ARCHIVE (clean root-relative paths for seamless browsing) */
+  /* 19. WRITEUPS & TECHNICAL ARCHIVE (BILINGUAL) */
   var posts = [
-    { d: "2025-03-19", tag: "RLWE Gadget · 0 Solves", title: "KalmarCTF 2025 · Laconic (0 solves)", url: "/laconic/", cat: "pqc", art: "/img/art/post-pqc.png", feat: true },
-    { d: "2025-01-14", tag: "SUCTF 1st Blood", title: "Timing Attacks in CTF (CSIDH & AES)", url: "/Recording%20of%20Timing%20Attack%20in%20CTF/", cat: "pqc", art: "/img/art/post-timing.png", feat: true },
-    { d: "2025-01-01", tag: "Annual Review", title: "2024 Summary", url: "/2024Summary/", cat: "annual", feat: false },
-    { d: "2024-11-24", tag: "Legendre PRF · BKZ HNP", title: "SECCON 2024 · seqr (5 solves)", url: "/SECCON2024_seqr_wp/", cat: "pqc", art: "/img/art/post-seqr.png", feat: true },
-    { d: "2024-01-02", tag: "Annual Review", title: "2023 年度总结", url: "/2023summary/", cat: "annual", feat: false },
-    { d: "2023-09-25", tag: "Frobenius Automorphism", title: "vsCTF 2023 · FlagHash (4 solves)", url: "/vsctf2023FlagHash/", cat: "pqc", feat: false },
-    { d: "2023-09-11", tag: "Lattice & Algebraic", title: "HITCON CTF 2023 · Crypto Writeups", url: "/HITCON2023Crypto/", cat: "pqc", feat: false },
-    { d: "2022-05-09", tag: "Ring-LWE & Coppersmith", title: "Mini-L CTF 2022 · Official Crypto Writeups", url: "/Official_Writeups_of_Crypto_Chals_in_Mini_L_CTF_2022/", cat: "pqc", feat: false },
-    { d: "2022-04-11", tag: "ECC & RSA", title: "Securinets Quals 2022 · Crypto Writeup", url: "/Securinets2022-wp/", cat: "all", feat: false },
-    { d: "2022-03-10", tag: "Coppersmith & Lattice", title: "D^3CTF 2022 · d3equivalent", url: "/D3CTF2022equivalent/", cat: "pqc", feat: false },
-    { d: "2022-02-14", tag: "Protocol", title: "DefCamp CTF 21-22 · P2DPI", url: "/D-CTF2022P2DPI/", cat: "all", feat: false },
-    { d: "2022-02-07", tag: "Public-Key", title: "DiceCTF 2022 · Crypto Writeups", url: "/DiceCTF_writeups/", cat: "pqc", feat: false },
-    { d: "2021-11-01", tag: "CTF Writeup", title: "Donghua Cup 2021 · Crypto Writeups", url: "/WriteUps_on_crypto_problems_in_%E4%B8%9C%E5%8D%8E%E6%9D%AF_2021/", cat: "all", feat: false },
-    { d: "2021-09-01", tag: "Symmetric & Public-Key", title: "WMCTF 2021 · Crypto Writeups", url: "/WMCTF2021/", cat: "all", feat: false },
-    { d: "2021-06-01", tag: "CTF Writeup", title: "MRCTF 2021 · Crypto Writeups", url: "/MRCTF2021WP/", cat: "all", feat: false },
-    { d: "2021-05-20", tag: "CTF Writeup", title: "Mini-L CTF 2021 · Crypto Writeups", url: "/H4n53r-TEAM/", cat: "all", feat: false },
-    { d: "2021-05-01", tag: "RSA & Lattice", title: "HFCTF 2021 · Crypto Writeups", url: "/HFCTF2021Crypto/", cat: "all", feat: false },
-    { d: "2021-04-30", tag: "Signature Forgery", title: "HMGCTF 2021 · babyForgery", url: "/HMGCTF2021babyForgery/", cat: "all", feat: false }
+    { d: "2025-03-19", tag: "RLWE Gadget · 0 Solves", tagZh: "RLWE Gadget · 零解", title: "KalmarCTF 2025 · Laconic (0 solves)", titleZh: "KalmarCTF 2025 · Laconic（零解题解）", url: "/laconic/", cat: "pqc", art: "/img/art/post-pqc.png", feat: true },
+    { d: "2025-01-14", tag: "SUCTF 1st Blood", tagZh: "SUCTF 一血", title: "Timing Attacks in CTF (CSIDH & AES)", titleZh: "CTF 中的计时攻击记录（CSIDH & AES）", url: "/Recording%20of%20Timing%20Attack%20in%20CTF/", cat: "pqc", art: "/img/art/post-timing.png", feat: true },
+    { d: "2025-01-01", tag: "Annual Review", tagZh: "年度总结", title: "2024 Summary", titleZh: "2024 年度总结", url: "/2024Summary/", cat: "annual", feat: false },
+    { d: "2024-11-24", tag: "Legendre PRF · BKZ HNP", tagZh: "Legendre PRF · BKZ HNP", title: "SECCON 2024 · seqr (5 solves)", titleZh: "SECCON 2024 · seqr（5 解题解）", url: "/SECCON2024_seqr_wp/", cat: "pqc", art: "/img/art/post-seqr.png", feat: true },
+    { d: "2024-01-02", tag: "Annual Review", tagZh: "年度总结", title: "2023 Annual Summary", titleZh: "2023 年度总结", url: "/2023summary/", cat: "annual", feat: false },
+    { d: "2023-09-25", tag: "Frobenius Automorphism", tagZh: "Frobenius 自同构", title: "vsCTF 2023 · FlagHash (4 solves)", titleZh: "vsCTF 2023 · FlagHash（4 解）", url: "/vsctf2023FlagHash/", cat: "pqc", feat: false },
+    { d: "2023-09-11", tag: "Lattice & Algebraic", tagZh: "格与代数密码", title: "HITCON CTF 2023 · Crypto Writeups", titleZh: "HITCON CTF 2023 · 密码题解", url: "/HITCON2023Crypto/", cat: "pqc", feat: false },
+    { d: "2022-05-09", tag: "Ring-LWE & Coppersmith", tagZh: "Ring-LWE & Coppersmith", title: "Mini-L CTF 2022 · Official Crypto Writeups", titleZh: "Mini-L CTF 2022 · 官方密码题解", url: "/Official_Writeups_of_Crypto_Chals_in_Mini_L_CTF_2022/", cat: "pqc", feat: false },
+    { d: "2022-04-11", tag: "ECC & RSA", tagZh: "ECC & RSA", title: "Securinets Quals 2022 · Crypto Writeup", titleZh: "Securinets Quals 2022 · 密码题解", url: "/Securinets2022-wp/", cat: "all", feat: false },
+    { d: "2022-03-10", tag: "Coppersmith & Lattice", tagZh: "Coppersmith & 格分析", title: "D^3CTF 2022 · d3equivalent", titleZh: "D^3CTF 2022 · d3equivalent", url: "/D3CTF2022equivalent/", cat: "pqc", feat: false },
+    { d: "2022-02-14", tag: "Protocol", tagZh: "密码协议", title: "DefCamp CTF 21-22 · P2DPI", titleZh: "DefCamp CTF 21-22 · P2DPI", url: "/D-CTF2022P2DPI/", cat: "all", feat: false },
+    { d: "2022-02-07", tag: "Public-Key", tagZh: "公钥密码", title: "DiceCTF 2022 · Crypto Writeups", titleZh: "DiceCTF 2022 · 密码题解", url: "/DiceCTF_writeups/", cat: "pqc", feat: false },
+    { d: "2021-11-01", tag: "CTF Writeup", tagZh: "CTF 题解", title: "Donghua Cup 2021 · Crypto Writeups", titleZh: "东华杯 2021 · 密码题解", url: "/WriteUps_on_crypto_problems_in_%E4%B8%9C%E5%8D%8E%E6%9D%AF_2021/", cat: "all", feat: false },
+    { d: "2021-09-01", tag: "Symmetric & Public-Key", tagZh: "对称与公钥密码", title: "WMCTF 2021 · Crypto Writeups", titleZh: "WMCTF 2021 · 密码题解", url: "/WMCTF2021/", cat: "all", feat: false },
+    { d: "2021-06-01", tag: "CTF Writeup", tagZh: "CTF 题解", title: "MRCTF 2021 · Crypto Writeups", titleZh: "MRCTF 2021 · 密码题解", url: "/MRCTF2021WP/", cat: "all", feat: false },
+    { d: "2021-05-20", tag: "CTF Writeup", tagZh: "CTF 题解", title: "Mini-L CTF 2021 · Crypto Writeups", titleZh: "Mini-L CTF 2021 · 密码题解", url: "/H4n53r-TEAM/", cat: "all", feat: false },
+    { d: "2021-05-01", tag: "RSA & Lattice", tagZh: "RSA & 格分析", title: "HFCTF 2021 · Crypto Writeups", titleZh: "HFCTF 2021 · 密码题解", url: "/HFCTF2021Crypto/", cat: "all", feat: false },
+    { d: "2021-04-30", tag: "Signature Forgery", tagZh: "签名伪造", title: "HMGCTF 2021 · babyForgery", titleZh: "HMGCTF 2021 · babyForgery", url: "/HMGCTF2021babyForgery/", cat: "all", feat: false }
   ];
 
   var postsGrid = document.getElementById("posts-grid");
   var postsMoreWrap = document.getElementById("posts-more-wrap");
   var postTabs = document.querySelectorAll(".post-tab");
+  var postCatState = "featured";
 
   function syncPostTabs(pcat) {
     for (var y = 0; y < postTabs.length; y++) postTabs[y].classList.toggle("active", postTabs[y].getAttribute("data-pcat") === pcat);
@@ -7787,6 +7816,8 @@
 
   function renderPosts(pcat) {
     if (!postsGrid) return;
+    postCatState = pcat;
+    var zh = isZhLang();
     var html = "", visK = 0;
     for (var i = 0; i < posts.length; i++) {
       var p = posts[i];
@@ -7801,8 +7832,8 @@
         + '</div>'
         + '<div class="kl-post-main">'
         + '<div class="kl-post-meta"><span class="kl-mono kl-post-date">' + p.d + '</span>'
-        + '<span class="kl-tag ' + tagCls + '">' + p.tag + '</span></div>'
-        + '<div class="kl-post-title-row"><h3 class="kl-post-title">' + p.title + '</h3>'
+        + '<span class="kl-tag ' + tagCls + '">' + (zh ? (p.tagZh || p.tag) : p.tag) + '</span></div>'
+        + '<div class="kl-post-title-row"><h3 class="kl-post-title">' + (zh ? (p.titleZh || p.title) : p.title) + '</h3>'
         + '<span class="kl-post-arrow" aria-hidden="true">→</span></div>'
         + '</div></a>';
       visK++;
@@ -7810,9 +7841,9 @@
     postsGrid.innerHTML = html;
     if (postsMoreWrap) {
       if (pcat === "featured") {
-        postsMoreWrap.innerHTML = '<button type="button" class="kl-more-btn is-ghost" data-post-act="all">Show all ' + posts.length + ' writeups ▾</button>';
+        postsMoreWrap.innerHTML = '<button type="button" class="kl-more-btn is-ghost" data-post-act="all">' + (zh ? ('展开全部 ' + posts.length + ' 篇文章 ▾') : ('Show all ' + posts.length + ' writeups ▾')) + '</button>';
       } else {
-        postsMoreWrap.innerHTML = '<button type="button" class="kl-more-btn is-ghost" data-post-act="featured">Collapse to 3 featured writeups ▴</button>';
+        postsMoreWrap.innerHTML = '<button type="button" class="kl-more-btn is-ghost" data-post-act="featured">' + (zh ? '收起至 3 篇精选文章 ▴' : 'Collapse to 3 featured writeups ▴') + '</button>';
       }
     }
   }
@@ -7968,6 +7999,7 @@
         if (offset >= trackW) offset = offset % trackW;
       }
     }
+    window.__klMeasureReel = measureTrack;
     measureTrack();
     window.addEventListener("load", measureTrack);
     window.addEventListener("resize", measureTrack);
@@ -8023,7 +8055,7 @@
     emailLink.addEventListener("click", function () {
       var addr = "deebato511@gmail.com";
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(addr).then(function () { showToast("Copied email · " + addr); }).catch(function () {});
+        navigator.clipboard.writeText(addr).then(function () { showToast(tr("Copied email · ", "已复制邮箱 · ") + addr); }).catch(function () {});
       }
     });
   }
@@ -8038,8 +8070,8 @@
     + '<div class="kl-bib-head"><span id="kl-bib-title" class="kl-bib-title">BibTeX</span>'
     + '<button type="button" class="kl-cmd-kbd" id="kl-bib-close" style="cursor:pointer">Esc</button></div>'
     + '<pre id="kl-bib-pre" class="kl-bib-pre"></pre>'
-    + '<div class="kl-bib-foot"><span>Auto-copied to clipboard on open</span>'
-    + '<button type="button" id="kl-bib-copy" class="kl-bib-copy-btn">Copy BibTeX</button></div></div>';
+    + '<div class="kl-bib-foot"><span id="kl-bib-note">' + tr("Auto-copied to clipboard on open", "打开时已自动复制到剪贴板") + '</span>'
+    + '<button type="button" id="kl-bib-copy" class="kl-bib-copy-btn">' + tr("Copy BibTeX", "复制 BibTeX") + '</button></div></div>';
   document.body.appendChild(bibBackdrop);
 
   var activeBibText = "";
@@ -8051,8 +8083,12 @@
     activeBibText = entry || "";
     var tEl = document.getElementById("kl-bib-title");
     var pEl = document.getElementById("kl-bib-pre");
+    var nEl = document.getElementById("kl-bib-note");
+    var cEl = document.getElementById("kl-bib-copy");
     if (tEl) tEl.textContent = "BibTeX · " + label;
     if (pEl) pEl.textContent = activeBibText;
+    if (nEl) nEl.textContent = tr("Auto-copied to clipboard on open", "打开时已自动复制到剪贴板");
+    if (cEl) cEl.textContent = tr("Copy BibTeX", "复制 BibTeX");
     bibBackdrop.classList.add("is-open");
     bibBackdrop.setAttribute("aria-hidden", "false");
   };
@@ -8065,7 +8101,7 @@
   if (bibCopyBtn) {
     bibCopyBtn.addEventListener("click", function () {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(activeBibText).then(function () { showToast("Copied BibTeX!"); }).catch(function () {});
+        navigator.clipboard.writeText(activeBibText).then(function () { showToast(tr("Copied BibTeX!", "已复制 BibTeX！")); }).catch(function () {});
       }
       closeBibModal();
     });
@@ -8080,7 +8116,7 @@
     '<div class="kl-modal-panel" role="dialog" aria-modal="true" aria-label="Quick command palette">'
     + '<div class="kl-cmd-head">'
     + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--kl-muted);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'
-    + '<input type="text" id="kl-cmd-input" class="kl-cmd-input" placeholder="Jump to figure, switch mode, toggle theme..." autocomplete="off" />'
+    + '<input type="text" id="kl-cmd-input" class="kl-cmd-input" placeholder="' + tr("Jump to figure, switch mode, toggle theme or language...", "跳转图表、切换演示模式、主题或中英文...") + '" autocomplete="off" />'
     + '<button type="button" class="kl-cmd-kbd" id="kl-cmd-close" style="cursor:pointer">Esc</button>'
     + '</div>'
     + '<div id="kl-cmd-list" class="kl-cmd-list"></div>'
@@ -8106,22 +8142,25 @@
       visPinnedUntil[keys[i]] = performance.now() * 0.001 + 20;
       syncSwitchUI(keys[i], val);
     }
-    showToast(val === 1 ? "All simulations → Optimized / Attack" : "All simulations → Baseline");
+    showToast(val === 1 ? tr("All simulations → Optimized / Attack", "全部演示已切换 → 攻击 / 优化模式") : tr("All simulations → Baseline", "全部演示已切换 → 基准模式"));
   }
 
   var cmdItems = [
-    { label: "Expand All Sections & Interactive Demos", meta: "Full View", run: function () {
+    { label: "Switch Language: English / 中文", labelZh: "切换界面语言：English / 中文", meta: "Language", metaZh: "语言", run: function () {
+      if (window.__klI18n) window.__klI18n.toggle();
+    } },
+    { label: "Expand All Sections & Interactive Demos", labelZh: "展开全部板块与交互演示", meta: "Full View", metaZh: "完整视图", run: function () {
       if (typeof window.__klSetAllFold === "function") window.__klSetAllFold(true);
-      showToast("Expanded all sections & demos");
+      showToast(tr("Expanded all sections & demos", "已展开全部板块与演示"));
     } },
-    { label: "Collapse to Compact View", meta: "Overview", run: function () {
+    { label: "Collapse to Compact View", labelZh: "收起至精简视图", meta: "Overview", metaZh: "精简总览", run: function () {
       if (typeof window.__klSetAllFold === "function") window.__klSetAllFold(false);
-      showToast("Collapsed to compact view");
+      showToast(tr("Collapsed to compact view", "已收起至精简视图"));
     } },
-    { label: "Switch All 5 Demos: Attack / Optimized", meta: "5 Canvases", run: function () { setAllSimModes(1); } },
-    { label: "Switch All 5 Demos: Baseline", meta: "Compare", run: function () { setAllSimModes(0); } },
-    { label: "Open Interactive Crypto Playground (Something)", meta: "3 Toys", run: function () { window.location.href = "/something/"; } },
-    { label: "Toggle Light / Dark Theme", meta: "Theme", run: function () {
+    { label: "Switch All 5 Demos: Attack / Optimized", labelZh: "切换全部 5 组演示：攻击 / 优化态", meta: "5 Canvases", metaZh: "5 组动画", run: function () { setAllSimModes(1); } },
+    { label: "Switch All 5 Demos: Baseline", labelZh: "切换全部 5 组演示：基准对照态", meta: "Compare", metaZh: "对照模式", run: function () { setAllSimModes(0); } },
+    { label: "Open Interactive Crypto Playground (Something)", labelZh: "打开密码学直觉小实验室 (Something)", meta: "3 Toys", metaZh: "3 件装置", run: function () { window.location.href = "/something/"; } },
+    { label: "Toggle Light / Dark Theme", labelZh: "切换浅色 / 深色主题", meta: "Theme", metaZh: "主题", run: function () {
       var tb = document.getElementById("kl-theme-toggle");
       if (tb) tb.click();
       else {
@@ -8130,43 +8169,43 @@
         document.body.setAttribute("data-current-color-scheme", cur);
       }
     } },
-    { label: "AI × Crypto & Post-Training", meta: "Section 01", run: function () { jumpToSel("#ai-crypto"); } },
-    { label: "Tech Report · Practical Cryptanalysis (MiniMax)", meta: "English", run: function () { jumpToSel("#tech-report-colm"); } },
-    { label: "Tech Report · MiniMax-M4", meta: "arXiv:2612.11484", run: function () { jumpToSel("#tech-report-m4"); } },
-    { label: "Competitions (32 Records)", meta: "Section 02", run: function () { jumpToSel("#competitions"); } },
-    { label: "Expert Roles", meta: "Section 03", run: function () { jumpToSel("#problem-setting"); } },
-    { label: "Publications (12 Papers)", meta: "Section 04", run: function () { jumpToSel("#publications"); } },
-    { label: "01 · Fig. 1 · TII McEliece Key Recovery", meta: "43,400× · 94 Keys", run: function () { jumpToSel("#pub-tii"); } },
-    { label: "01 · TII McEliece · Jump to TII-250 (Route A 1st)", meta: "6.59×", run: function () {
+    { label: "AI × Crypto & Post-Training", labelZh: "AI × 密码学与模型后训练", meta: "Section 01", metaZh: "第 01 节", run: function () { jumpToSel("#ai-crypto"); } },
+    { label: "Tech Report · Practical Cryptanalysis (MiniMax)", labelZh: "技术报告 · MiniMax 实战密码分析", meta: "Report", metaZh: "报告", run: function () { jumpToSel("#tech-report-colm"); } },
+    { label: "Tech Report · MiniMax-M4", labelZh: "技术报告 · MiniMax-M4", meta: "arXiv:2612.11484", metaZh: "arXiv:2612.11484", run: function () { jumpToSel("#tech-report-m4"); } },
+    { label: "Competitions (32 Records)", labelZh: "竞赛荣誉（32 项记录）", meta: "Section 02", metaZh: "第 02 节", run: function () { jumpToSel("#competitions"); } },
+    { label: "Expert Roles", labelZh: "职务与命题", meta: "Section 03", metaZh: "第 03 节", run: function () { jumpToSel("#problem-setting"); } },
+    { label: "Publications (12 Papers)", labelZh: "论文与成果（12 篇）", meta: "Section 04", metaZh: "第 04 节", run: function () { jumpToSel("#publications"); } },
+    { label: "01 · Fig. 1 · TII McEliece Key Recovery", labelZh: "01 · Fig. 1 · TII McEliece 私钥恢复", meta: "43,400× · 94 Keys", metaZh: "43,400× · 94 私钥", run: function () { jumpToSel("#pub-tii"); } },
+    { label: "01 · TII McEliece · Jump to TII-250 (Route A 1st)", labelZh: "01 · TII McEliece · 跳转 TII-250（Route A 首破）", meta: "6.59×", metaZh: "6.59×", run: function () {
       jumpToSel("#pub-tii");
       var jb = document.querySelector('.wafer-jump[data-die="93"]');
       if (jb) jb.click();
     } },
-    { label: "01 · TII McEliece · Jump to TII-253 (Route A)", meta: "43,400×", run: function () {
+    { label: "01 · TII McEliece · Jump to TII-253 (Route A)", labelZh: "01 · TII McEliece · 跳转 TII-253（Route A）", meta: "43,400×", metaZh: "43,400×", run: function () {
       jumpToSel("#pub-tii");
       var jb = document.querySelector('.wafer-jump[data-die="38"]');
       if (jb) jb.click();
     } },
-    { label: "01 · TII McEliece · Jump to TII-172 (Route B 1st)", meta: "HOVER", run: function () {
+    { label: "01 · TII McEliece · Jump to TII-172 (Route B 1st)", labelZh: "01 · TII McEliece · 跳转 TII-172（Route B 首破）", meta: "HOVER", metaZh: "HOVER", run: function () {
       jumpToSel("#pub-tii");
       var jb = document.querySelector('.wafer-jump[data-die="66"]');
       if (jb) jb.click();
     } },
-    { label: "02 · Fig. 2 · IRS Lattice Signature Fault Attacks", meta: "1st Author", run: function () { jumpToSel("#pub-01"); } },
-    { label: "03 · Fig. 3 · MentHE Amortized Bootstrapping", meta: "ASIACRYPT 26", run: function () { jumpToSel("#pub-02"); } },
-    { label: "04 · Fig. 4 · LtHash Two-Bit Lifting Attack", meta: "Solana SIMD-0215", run: function () { jumpToSel("#pub-05"); } },
-    { label: "05 · Fig. 5 · Nonce-Respecting Forgeries on COLM-0", meta: "ePrint 26/3525", run: function () { jumpToSel("#pub-colm"); } },
-    { label: "06 · DyadocHE: Power-of-Two Amortized FHEW", meta: "ePrint 26/3321", run: function () { jumpToSel("#pub-09"); } },
-    { label: "07 · CoSPAR: Sparse-Secret Amortized FHEW", meta: "ePrint 26/3317", run: function () { jumpToSel("#pub-10"); } },
-    { label: "08 · Compact-Key GPU FHEW (RTX 5090)", meta: "ePrint 26/3148", run: function () { jumpToSel("#pub-07"); } },
-    { label: "09 · Small Private Exponent RSA", meta: "ICICS 2026", run: function () { jumpToSel("#pub-06"); } },
-    { label: "10 · Tokareva Bent Sum Counterexample", meta: "Lean 4 · MathWorld", run: function () { jumpToSel("#pub-04"); } },
-    { label: "11 · Ongoing Work on Lattice Cryptanalysis (LWE)", meta: "1st Author", run: function () { jumpToSel("#pub-03"); } },
-    { label: "12 · RSA 算法分析进展", meta: "第一作者 · 综述", run: function () { jumpToSel("#pub-08"); } },
-    { label: "Writeups", meta: "Section 05", run: function () { jumpToSel("#posts"); } },
-    { label: "Copy Email: deebato511@gmail.com", meta: "Contact", run: function () {
+    { label: "02 · Fig. 2 · IRS Lattice Signature Fault Attacks", labelZh: "02 · Fig. 2 · 格签名迭代拒绝采样故障攻击", meta: "1st Author", metaZh: "第一作者", run: function () { jumpToSel("#pub-01"); } },
+    { label: "03 · Fig. 3 · MentHE Amortized Bootstrapping", labelZh: "03 · Fig. 3 · MentHE 摊销自举加速", meta: "ASIACRYPT 26", metaZh: "ASIACRYPT 26", run: function () { jumpToSel("#pub-02"); } },
+    { label: "04 · Fig. 4 · LtHash Two-Bit Lifting Attack", labelZh: "04 · Fig. 4 · LtHash 2-Bit 提升碰撞攻击", meta: "Solana SIMD-0215", metaZh: "Solana SIMD-0215", run: function () { jumpToSel("#pub-05"); } },
+    { label: "05 · Fig. 5 · Nonce-Respecting Forgeries on COLM-0", labelZh: "05 · Fig. 5 · COLM₀ 跨 IV 密文块拼接伪造", meta: "ePrint 26/3525", metaZh: "ePrint 26/3525", run: function () { jumpToSel("#pub-colm"); } },
+    { label: "06 · DyadocHE: Power-of-Two Amortized FHEW", labelZh: "06 · DyadocHE：2 次幂分圆环摊销自举", meta: "ePrint 26/3321", metaZh: "ePrint 26/3321", run: function () { jumpToSel("#pub-09"); } },
+    { label: "07 · CoSPAR: Sparse-Secret Amortized FHEW", labelZh: "07 · CoSPAR：稀疏私钥卷积摊销自举", meta: "ePrint 26/3317", metaZh: "ePrint 26/3317", run: function () { jumpToSel("#pub-10"); } },
+    { label: "08 · Compact-Key GPU FHEW (RTX 5090)", labelZh: "08 · 紧凑密钥高吞吐 GPU FHEW 自举", meta: "ePrint 26/3148", metaZh: "ePrint 26/3148", run: function () { jumpToSel("#pub-07"); } },
+    { label: "09 · Small Private Exponent RSA", labelZh: "09 · 小私钥指数 RSA 格攻击改进", meta: "ICICS 2026", metaZh: "ICICS 2026", run: function () { jumpToSel("#pub-06"); } },
+    { label: "10 · Tokareva Bent Sum Counterexample", labelZh: "10 · Tokareva Bent 函数猜想反例", meta: "Lean 4 · MathWorld", metaZh: "Lean 4 · MathWorld", run: function () { jumpToSel("#pub-04"); } },
+    { label: "11 · Ongoing Work on Lattice Cryptanalysis (LWE)", labelZh: "11 · 带提示信息的 LWE 格密码分析", meta: "1st Author", metaZh: "第一作者", run: function () { jumpToSel("#pub-03"); } },
+    { label: "12 · Advances in RSA Cryptanalysis (Survey)", labelZh: "12 · RSA 算法分析进展", meta: "1st Author · Survey", metaZh: "第一作者 · 综述", run: function () { jumpToSel("#pub-08"); } },
+    { label: "Playground & Selected Writeups", labelZh: "实验场与精选文章", meta: "Section 05", metaZh: "第 05 节", run: function () { jumpToSel("#posts"); } },
+    { label: "Copy Email: deebato511@gmail.com", labelZh: "复制邮箱：deebato511@gmail.com", meta: "Contact", metaZh: "联系", run: function () {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText("deebato511@gmail.com").then(function () { showToast("Copied email · deebato511@gmail.com"); }).catch(function () {});
+        navigator.clipboard.writeText("deebato511@gmail.com").then(function () { showToast(tr("Copied email · deebato511@gmail.com", "已复制邮箱 · deebato511@gmail.com")); }).catch(function () {});
       }
     } }
   ];
@@ -8178,23 +8217,58 @@
   function renderCmdList() {
     if (!cmdList) return;
     var q = (cmdInput && cmdInput.value || "").trim().toLowerCase();
+    var zh = isZhLang();
     cmdFiltered = [];
     for (var i = 0; i < cmdItems.length; i++) {
       var it = cmdItems[i];
-      if (!q || it.label.toLowerCase().indexOf(q) !== -1 || it.meta.toLowerCase().indexOf(q) !== -1) {
-        cmdFiltered.push(it);
+      var lbl = zh ? (it.labelZh || it.label) : it.label;
+      var mt = zh ? (it.metaZh || it.meta) : it.meta;
+      if (!q || lbl.toLowerCase().indexOf(q) !== -1 || mt.toLowerCase().indexOf(q) !== -1 || it.label.toLowerCase().indexOf(q) !== -1) {
+        cmdFiltered.push({ lbl: lbl, mt: mt, run: it.run });
       }
     }
     if (cmdSelIdx >= cmdFiltered.length) cmdSelIdx = 0;
     var html = "";
     for (var j = 0; j < cmdFiltered.length; j++) {
       html += '<button type="button" class="kl-cmd-item' + (j === cmdSelIdx ? " is-selected" : "") + '" data-cmd-i="' + j + '">'
-        + '<span>' + cmdFiltered[j].label + '</span>'
-        + '<span class="kl-cmd-meta">' + cmdFiltered[j].meta + '</span></button>';
+        + '<span>' + cmdFiltered[j].lbl + '</span>'
+        + '<span class="kl-cmd-meta">' + cmdFiltered[j].mt + '</span></button>';
     }
-    if (!cmdFiltered.length) html = '<div style="padding:14px 12px;color:var(--kl-muted);font-size:13.5px">No matching commands</div>';
+    if (!cmdFiltered.length) html = '<div style="padding:14px 12px;color:var(--kl-muted);font-size:13.5px">' + tr("No matching commands", "未找到匹配命令") + '</div>';
     cmdList.innerHTML = html;
   }
+
+  function syncDynamicLanguageUI() {
+    renderCompetitions(compCatState, compLimitState);
+    renderAuthoring(roleCatState);
+    renderPosts(postCatState);
+    renderLtNote();
+    for (var ai = 0; ai < pubAccIds.length; ai++) {
+      var ac = document.getElementById(pubAccIds[ai]);
+      if (!ac) continue;
+      var isOp = ac.classList.contains("is-open");
+      var lbl = ac.querySelector('[data-acc-btn="' + pubAccIds[ai] + '"] .kl-acc-label');
+      if (lbl) lbl.textContent = isOp ? tr("Hide Demo", "收起演示") : tr("Live Demo", "交互演示");
+    }
+    if (pubListCount) {
+      var visN = 0;
+      for (var pi = 0; pi < pubListIds.length; pi++) {
+        var pel = document.getElementById(pubListIds[pi]);
+        if (pel && !pel.classList.contains("kl-hidden")) visN++;
+      }
+      pubListCount.textContent = isZhLang() ? (visN + " 篇论文") : (visN === 1 ? "1 paper" : (visN + " papers"));
+    }
+    if (cmdInput) {
+      cmdInput.setAttribute("placeholder", tr("Jump to figure, switch mode, toggle theme or language...", "跳转图表、切换演示模式、主题或中英文..."));
+    }
+    if (cmdBackdrop.classList.contains("is-open")) renderCmdList();
+    requestAnimationFrame(function () {
+      syncAllLiquidPills(false);
+      if (typeof window.__klMeasureReel === "function") window.__klMeasureReel();
+    });
+  }
+  syncDynamicLanguageUI();
+  window.addEventListener("kl-lang-change", syncDynamicLanguageUI);
 
   function openCmdk() {
     cmdBackdrop.classList.add("is-open");

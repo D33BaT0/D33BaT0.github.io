@@ -168,7 +168,7 @@
         if (scored.length === 0) {
             const el = document.createElement("div");
             el.className = "no-results";
-            el.textContent = "No results found.";
+            el.textContent = (window.__klI18n && window.__klI18n.isZh()) ? "未找到匹配结果。" : "No results found.";
             searchResults.appendChild(el);
             return;
         }

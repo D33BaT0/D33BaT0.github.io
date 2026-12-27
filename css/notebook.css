@@ -589,16 +589,15 @@ body[data-current-color-scheme="dark"] .kl-logo-badge {
   font-weight: 400;
 }
 
-/* Crisp Breathable 1-Line Academic Credential Bar (Zero Box Clutter) */
+/* Crisp Breathable 2-Line Academic Credential Stack (Zero Box Clutter) */
 .kl-cred-list {
   margin: 11px 0 0;
   padding: 0;
   list-style: none;
   display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 18px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   font-size: 13.8px;
   line-height: 1.52;
   color: var(--kl-fg-soft);

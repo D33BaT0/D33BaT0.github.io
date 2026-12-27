@@ -178,8 +178,25 @@
       tyS: { x: 1.55, v: 0 },
       dragging: null,
       autoTimer: 0,
-      stepNote: "Bad skewed basis (det U = 1) — Babai rounding misses true CVP!"
+      stepKind: "init",
+      stepQ: 0,
+      stepMu: 0
     };
+
+    function isZhCur() {
+      return !!(window.__klI18n && window.__klI18n.isZh());
+    }
+    function formatStepNote() {
+      var zh = isZhCur();
+      if (state.stepKind === "swap1") return zh ? "Lovász 交换：b₁ ↔ b₂（将较短基向量前置）" : "Lovász swap: b₁ ↔ b₂ (put shorter vector first)";
+      if (state.stepKind === "swap2") return zh ? "Lovász 交换：b₁ ↔ b₂" : "Lovász swap: b₁ ↔ b₂";
+      if (state.stepKind === "shear") return zh
+        ? ("长度规约剪切：b₂ ← b₂ − (" + state.stepQ + ")·b₁  (μ = " + state.stepMu.toFixed(2) + ")")
+        : ("Size-reduce shear: b₂ ← b₂ − (" + state.stepQ + ")·b₁  (μ = " + state.stepMu.toFixed(2) + ")");
+      if (state.stepKind === "done") return zh ? "✓ Lagrange / LLL 规约完成！（|μ| ≤ 1/2，‖b₂‖ ≥ ‖b₁‖）" : "✓ Lagrange / LLL Reduced! (|μ| ≤ 1/2, ‖b₂‖ ≥ ‖b₁‖)";
+      if (state.stepKind === "bad") return zh ? "已生成新的幺模倾斜坏基（det ℒ 不变）— 点击单步或自动 LLL！" : "Generated unimodular bad basis (det L invariant) — click Step or Auto LLL!";
+      return zh ? "初始倾斜坏基（det U = 1）— Babai 舍入偏离真实最近格点！" : "Bad skewed basis (det U = 1) — Babai rounding misses true CVP!";
+    }
 
     function getVec(u) {
       return [
@@ -209,7 +226,7 @@
         var tmp = state.u1;
         state.u1 = state.u2;
         state.u2 = tmp;
-        state.stepNote = "Lovász swap: b₁ ↔ b₂ (put shorter vector first)";
+        state.stepKind = "swap1";
         updateLLLMetrics();
         return true;
       }
@@ -217,7 +234,9 @@
       var q = Math.round(mu);
       if (q !== 0) {
         state.u2 = [state.u2[0] - q * state.u1[0], state.u2[1] - q * state.u1[1]];
-        state.stepNote = "Size-reduce shear: b₂ ← b₂ − (" + q + ")·b₁  (μ = " + mu.toFixed(2) + ")";
+        state.stepKind = "shear";
+        state.stepQ = q;
+        state.stepMu = mu;
         updateLLLMetrics();
         return true;
       }
@@ -227,11 +246,11 @@
         var tmp2 = state.u1;
         state.u1 = state.u2;
         state.u2 = tmp2;
-        state.stepNote = "Lovász swap: b₁ ↔ b₂";
+        state.stepKind = "swap2";
         updateLLLMetrics();
         return true;
       }
-      state.stepNote = "✓ Lagrange / LLL Reduced! (|μ| ≤ 1/2, ‖b₂‖ ≥ ‖b₁‖)";
+      state.stepKind = "done";
       updateLLLMetrics();
       return false;
     }
@@ -251,7 +270,7 @@
       var p = badPresets[presetIdx];
       state.u1 = [p.u1[0], p.u1[1]];
       state.u2 = [p.u2[0], p.u2[1]];
-      state.stepNote = "Generated unimodular bad basis (det L invariant) — click Step or Auto LLL!";
+      state.stepKind = "bad";
       updateLLLMetrics();
     }
 
@@ -282,8 +301,9 @@
         mDef.parentElement.className = "sc-metric-pill " + (defect < 1.15 ? "is-ok" : "is-warn");
       }
       if (mAng) mAng.textContent = angDeg.toFixed(1) + "°";
-      if (mNote) mNote.textContent = state.stepNote;
+      if (mNote) mNote.textContent = formatStepNote();
     }
+    window.addEventListener("kl-lang-change", updateLLLMetrics);
 
     var btnBad = document.getElementById("sc-btn-lll-bad");
     var btnStep = document.getElementById("sc-btn-lll-step");
@@ -556,11 +576,17 @@
       var mEll = document.getElementById("sc-gad-ell");
       var mNaive = document.getElementById("sc-gad-naive");
       var mOut = document.getElementById("sc-gad-out");
-      if (mEll) mEll.textContent = "ℓ = " + ell + " limbs";
-      if (mNaive) mNaive.textContent = naiveNoise + (naiveNoise >= Q_SAFE ? " ≥ q/4 (FAIL)" : " < q/4");
+      var zh = !!(window.__klI18n && window.__klI18n.isZh());
+      if (mEll) mEll.textContent = zh ? ("ℓ = " + ell + " 分量") : ("ℓ = " + ell + " limbs");
+      if (mNaive) mNaive.textContent = naiveNoise + (naiveNoise >= Q_SAFE ? (zh ? " ≥ q/4（解密失败）" : " ≥ q/4 (FAIL)") : " < q/4");
       if (mOut) {
-        mOut.textContent = gadNoise + (gadNoise < Q_SAFE ? " < q/4 (✓ SAFE)" : " ≥ q/4 (OVERFLOW!)");
+        mOut.textContent = gadNoise + (gadNoise < Q_SAFE ? (zh ? " < q/4（✓ 安全）" : " < q/4 (✓ SAFE)") : (zh ? " ≥ q/4（溢出！）" : " ≥ q/4 (OVERFLOW!)"));
         mOut.parentElement.className = "sc-metric-pill " + (gadNoise < Q_SAFE ? "is-ok" : "is-warn");
+      }
+      if (btnMal) {
+        btnMal.textContent = st.malicious
+          ? (zh ? "⚠ 恶意高位分量已开启（Laconic）" : "⚠ Malicious Digits ON (Laconic)")
+          : (zh ? "测试 Laconic 分量溢出漏洞" : "Test Laconic Digit Overflow");
       }
     }
 
@@ -571,11 +597,11 @@
       btnMal.addEventListener("click", function () {
         st.malicious = !st.malicious;
         btnMal.classList.toggle("is-active", st.malicious);
-        btnMal.textContent = st.malicious ? "⚠ Malicious Digits ON (Laconic)" : "Test Laconic Digit Overflow";
         syncGadgetControls();
       });
     }
     syncGadgetControls();
+    window.addEventListener("kl-lang-change", syncGadgetControls);
 
     regCanvas("sc-canvas-gadget", function (t, now, pal) {
       var ctx = t.ctx, w = t.w, h = t.h;
@@ -796,12 +822,14 @@
       if (btnTrap) btnTrap.classList.toggle("is-active", m === 1);
       var stEl = document.getElementById("sc-uov-state");
       if (stEl) {
+        var zh = !!(window.__klI18n && window.__klI18n.isZh());
         stEl.textContent = m === 1
-          ? "4×4 Oil×Oil Block = 0  →  Linear Solve!"
-          : "Dense 10×10 MQ System (NP-Hard Appearance)";
+          ? (zh ? "4×4 油×油块恒为 0 → 退化为线性方程组！" : "4×4 Oil×Oil Block = 0  →  Linear Solve!")
+          : (zh ? "稠密 10×10 二次系统（表观 NP 难）" : "Dense 10×10 MQ System (NP-Hard Appearance)");
         stEl.parentElement.className = "sc-metric-pill " + (m === 1 ? "is-ok" : "is-gold");
       }
     }
+    window.addEventListener("kl-lang-change", function () { setUovMode(uovState.mode); });
 
     if (btnPub) btnPub.addEventListener("click", function () { setUovMode(0); });
     if (btnTrap) btnTrap.addEventListener("click", function () { setUovMode(1); });

@@ -1,9 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en" data-lang="en">
     <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <script>(function(){try{var q=new URLSearchParams(location.search).get("lang");var l=q||localStorage.getItem("kl-site-lang")||"en";l=(l==="zh"||l==="zh-cn"||l==="cn")?"zh":"en";document.documentElement.setAttribute("data-lang",l);document.documentElement.lang=l==="zh"?"zh-CN":"en";}catch(e){}})();</script>
   
   <title>Something · Cryptographic Curiosities - Hao Jiang</title>
   <meta name="description" content="Something · Cryptographic Curiosities by Hao Jiang — Interactive visual laboratory exploring 2D LLL lattice basis reduction, RLWE/FHE Gadget digit decomposition, and multivariate UOV polar-form trapdoors.">
@@ -26,15 +27,15 @@
   <link rel="stylesheet" href="/css/typography.css">
   <link rel="stylesheet" href="/css/code-highlighting.css">
   <link rel="stylesheet" href="/css/components.css">
-  <link rel="stylesheet" href="/css/nav.css?v=20261227f">
+  <link rel="stylesheet" href="/css/nav.css?v=20261227g">
   <link rel="stylesheet" href="/css/paginator.css">
-  <link rel="stylesheet" href="/css/footer.css?v=20261227f">
+  <link rel="stylesheet" href="/css/footer.css?v=20261227g">
   <link rel="stylesheet" href="/css/post-list.css">
   <link rel="stylesheet" href="/css/rainbow-banner.css">
   <link rel="stylesheet" href="/css/toc.css">
   <link rel="stylesheet" href="/css/post.css">
-  <link rel="stylesheet" href="/css/notebook.css?v=20261227f">
-  <link rel="stylesheet" href="/css/curiosities.css?v=20261227f">
+  <link rel="stylesheet" href="/css/notebook.css?v=20261227g">
+  <link rel="stylesheet" href="/css/curiosities.css?v=20261227g">
 
   <meta name="generator" content="Hexo 6.3.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -71,13 +72,13 @@
     <header class="sc-hero">
       <div class="sc-hero-layout">
         <div class="sc-hero-main">
-          <div class="sc-kicker"><span class="sc-kicker-dot"></span><span>Interactive Lab · 密码学直觉小实验室</span></div>
-          <h1 class="sc-title">Something · Cryptographic Curiosities</h1>
-          <p class="sc-sub">三件 10 秒上手的密码学交互小装置——不用啃证明，亲手拖拽拆解现代密码的代数骨架。</p>
+          <div class="sc-kicker"><span class="sc-kicker-dot"></span><span data-i18n="sc.kicker">Interactive Lab · Cryptographic Curiosities</span></div>
+          <h1 class="sc-title" data-i18n="sc.title">Something · Cryptographic Curiosities</h1>
+          <p class="sc-sub" data-i18n="sc.sub">Three 10-second interactive exhibits — skip the heavy proofs and drag the algebraic skeleton of modern cryptography yourself.</p>
           <div class="sc-nav-pills" role="navigation" aria-label="Jump to interactive exhibit">
-            <a href="#exhibit-lll" class="sc-jump-pill"><span class="sc-jump-num">01 ·</span><span>LLL 格基规约</span></a>
-            <a href="#exhibit-gadget" class="sc-jump-pill"><span class="sc-jump-num">02 ·</span><span>FHE Gadget 控噪</span></a>
-            <a href="#exhibit-uov" class="sc-jump-pill"><span class="sc-jump-num">03 ·</span><span>UOV 油醋陷门</span></a>
+            <a href="#exhibit-lll" class="sc-jump-pill"><span class="sc-jump-num">01 ·</span><span data-i18n="sc.pill.1">LLL Lattice Reduction</span></a>
+            <a href="#exhibit-gadget" class="sc-jump-pill"><span class="sc-jump-num">02 ·</span><span data-i18n="sc.pill.2">FHE Gadget Noise</span></a>
+            <a href="#exhibit-uov" class="sc-jump-pill"><span class="sc-jump-num">03 ·</span><span data-i18n="sc.pill.3">UOV Oil-Vinegar Trapdoor</span></a>
           </div>
         </div>
         <figure class="sc-hero-emblem" aria-hidden="true">
@@ -94,43 +95,43 @@
       <section id="exhibit-lll" class="sc-card" data-tone="blue">
         <header class="sc-card-head">
           <div class="sc-card-title-group">
-            <span class="sc-card-idx">Exhibit 01 · Lattice Geometry</span>
-            <h2 class="sc-card-title">为什么「坏基」无法解码，而 LLL 规约不改变格点？</h2>
+            <span class="sc-card-idx" data-i18n="sc.e1.idx">Exhibit 01 · Lattice Geometry</span>
+            <h2 class="sc-card-title" data-i18n="sc.e1.title">Why skewed bases break rounding, while LLL preserves the lattice</h2>
           </div>
-          <a href="/#pub-06" class="sc-card-link">关联研究：Coppersmith &amp; Flatter ↗</a>
+          <a href="/#pub-06" class="sc-card-link" data-i18n="sc.e1.link">Related Research: Coppersmith &amp; Flatter ↗</a>
         </header>
         <div class="sc-card-body">
           <div class="kl-intuition-card has-art-plate">
             <div class="kl-intuition-col">
-              <span class="kl-intuition-kicker">Overview</span>
-              <p>倾斜「坏基」会导致四舍五入解码偏离；LLL 通过整数剪切 <span class="kl-math" data-tex="\mathbf{b}_2 \leftarrow \mathbf{b}_2 - \lfloor\mu\rceil\mathbf{b}_1"><b>b</b><sub>2</sub> ← <b>b</b><sub>2</sub> − ⌊<i>μ</i>⌉<b>b</b><sub>1</sub></span> 在<strong>格点不变</strong>下还原近正交短基。</p>
+              <span class="kl-intuition-kicker" data-i18n="s4.kicker.overview">Overview</span>
+              <p data-i18n-html="sc.e1.ov">A skewed basis breaks naive Babai rounding; LLL applies unimodular integer shears <span class="kl-math" data-tex="\mathbf{b}_2 \leftarrow \mathbf{b}_2 - \lfloor\mu\rceil\mathbf{b}_1"><b>b</b><sub>2</sub> ← <b>b</b><sub>2</sub> − ⌊<i>μ</i>⌉<b>b</b><sub>1</sub></span> to recover a near-orthogonal short basis while keeping the <strong>lattice points invariant</strong>.</p>
             </div>
             <div class="kl-intuition-col is-try">
-              <span class="kl-intuition-kicker">Interactive</span>
-              <p><strong>拖拽金色目标点 <i>t</i></strong>，点 <strong>Step</strong> 或 <strong>Auto LLL Reduce</strong> 观察短基归位。</p>
+              <span class="kl-intuition-kicker" data-i18n="s4.kicker.try">Interactive</span>
+              <p data-i18n-html="sc.e1.try"><strong>Drag the gold target <i>t</i></strong>, then click <strong>Step</strong> or <strong>Auto LLL Reduce</strong> to watch the short basis snap into place.</p>
             </div>
             <figure class="sc-art-plate">
               <div class="sc-art-frame">
                 <img src="/img/art/curiosity-lattice.png" alt="Copperplate illustration of 2D lattice basis reduction folding skewed parallelograms into an orthogonal CVP grid" width="640" height="400" loading="lazy" decoding="async" />
               </div>
-              <figcaption class="sc-art-cap"><span class="kl-mono">Plate I</span><span>Unimodular Shear</span></figcaption>
+              <figcaption class="sc-art-cap"><span class="kl-mono">Plate I</span><span data-i18n="sc.e1.cap">Unimodular Shear</span></figcaption>
             </figure>
           </div>
 
           <div class="sc-stage-wrap">
             <div class="sc-toolbar">
               <div class="sc-btn-row">
-                <button type="button" id="sc-btn-lll-bad" class="sc-btn is-gold">Generate Bad Basis</button>
-                <button type="button" id="sc-btn-lll-step" class="sc-btn">Step Gauss / LLL</button>
-                <button type="button" id="sc-btn-lll-auto" class="sc-btn is-primary">Auto LLL Reduce</button>
+                <button type="button" id="sc-btn-lll-bad" class="sc-btn is-gold" data-i18n="sc.e1.btn.bad">Generate Bad Basis</button>
+                <button type="button" id="sc-btn-lll-step" class="sc-btn" data-i18n="sc.e1.btn.step">Step Gauss / LLL</button>
+                <button type="button" id="sc-btn-lll-auto" class="sc-btn is-primary" data-i18n="sc.e1.btn.auto">Auto LLL Reduce</button>
               </div>
               <span id="sc-lll-note" class="kl-mono" style="font-size:12px;color:var(--kl-muted)">Bad skewed basis (det U = 1)</span>
             </div>
             <canvas id="sc-canvas-lll" class="sc-canvas is-tall" aria-label="Interactive 2D lattice basis reduction and Babai CVP rounding visualizer"></canvas>
             <div class="sc-metrics-bar">
-              <span class="sc-metric-pill is-warn">Orthogonality Defect Δ = <strong id="sc-lll-defect">4.12×</strong></span>
-              <span class="sc-metric-pill">Basis Angle θ = <strong id="sc-lll-angle">14.2°</strong></span>
-              <span class="sc-metric-pill">Lattice Determinant det(ℒ) = <strong>Invariant (det U = ±1)</strong></span>
+              <span class="sc-metric-pill is-warn"><span data-i18n="sc.e1.m.defect">Orthogonality Defect Δ = </span><strong id="sc-lll-defect">4.12×</strong></span>
+              <span class="sc-metric-pill"><span data-i18n="sc.e1.m.angle">Basis Angle θ = </span><strong id="sc-lll-angle">14.2°</strong></span>
+              <span class="sc-metric-pill"><span data-i18n="sc.e1.m.det">Lattice Determinant det(ℒ) = </span><strong data-i18n="sc.e1.m.detval">Invariant (det U = ±1)</strong></span>
             </div>
           </div>
         </div>
@@ -142,53 +143,53 @@
       <section id="exhibit-gadget" class="sc-card" data-tone="teal">
         <header class="sc-card-head">
           <div class="sc-card-title-group">
-            <span class="sc-card-idx">Exhibit 02 · Homomorphic Noise Engineering</span>
-            <h2 class="sc-card-title">FHE 里的 Gadget 分解 <span class="kl-math" data-tex="\mathbf{g}^{-1}(c)"><b>g</b><sup>−1</sup>(<i>c</i>)</span> 是怎么驯服噪声爆炸的？</h2>
+            <span class="sc-card-idx" data-i18n="sc.e2.idx">Exhibit 02 · Homomorphic Noise Engineering</span>
+            <h2 class="sc-card-title" data-i18n-html="sc.e2.title">How FHE Gadget decomposition <span class="kl-math" data-tex="\mathbf{g}^{-1}(c)"><b>g</b><sup>−1</sup>(<i>c</i>)</span> tames noise explosion</h2>
           </div>
-          <a href="/laconic/" class="sc-card-link">关联文章：KalmarCTF Laconic (0 Solves) ↗</a>
+          <a href="/laconic/" class="sc-card-link" data-i18n="sc.e2.link">Related Writeup: KalmarCTF Laconic (0 Solves) ↗</a>
         </header>
         <div class="sc-card-body">
           <div class="kl-intuition-card has-art-plate">
             <div class="kl-intuition-col">
-              <span class="kl-intuition-kicker">Overview</span>
-              <p>密文直乘大数 <i>c</i> 会放大误差冲破 <i>q</i>/4；Gadget 将 <i>c</i> 拆为 <i>B</i> 进制短向量 <span class="kl-math" data-tex="\mathbf{g}^{-1}(c)"><b>g</b><sup>−1</sup>(<i>c</i>)</span> 做内积，使噪声仅按小数字之和增长。</p>
+              <span class="kl-intuition-kicker" data-i18n="s4.kicker.overview">Overview</span>
+              <p data-i18n-html="sc.e2.ov">Multiplying a ciphertext directly by a large scalar <i>c</i> blows error past <i>q</i>/4; Gadget decomposition splits <i>c</i> into a short base-<i>B</i> vector <span class="kl-math" data-tex="\mathbf{g}^{-1}(c)"><b>g</b><sup>−1</sup>(<i>c</i>)</span> so noise grows only with the sum of small digits.</p>
             </div>
             <div class="kl-intuition-col is-try">
-              <span class="kl-intuition-kicker">Interactive</span>
-              <p>拖动 <strong><i>c</i> / <i>B</i> / |<i>e</i>|</strong> 观察噪声余量，或点右上角复现 <strong>Laconic</strong> 溢出漏洞。</p>
+              <span class="kl-intuition-kicker" data-i18n="s4.kicker.try">Interactive</span>
+              <p data-i18n-html="sc.e2.try">Drag <strong><i>c</i> / <i>B</i> / |<i>e</i>|</strong> to inspect noise headroom, or click top-right to trigger the <strong>Laconic</strong> overflow exploit.</p>
             </div>
             <figure class="sc-art-plate">
               <div class="sc-art-frame">
                 <img src="/img/art/curiosity-gadget.png" alt="Copperplate illustration of a high-amplitude noise wave decomposing through a crystal prism into quantized isometric limbs" width="640" height="400" loading="lazy" decoding="async" />
               </div>
-              <figcaption class="sc-art-cap"><span class="kl-mono">Plate II</span><span>Gadget Prism</span></figcaption>
+              <figcaption class="sc-art-cap"><span class="kl-mono">Plate II</span><span data-i18n="sc.e2.cap">Gadget Prism</span></figcaption>
             </figure>
           </div>
 
           <div class="sc-stage-wrap">
             <div class="sc-toolbar">
-              <span class="kl-mono" style="font-size:12.5px;color:var(--kl-fg-soft)">Modulus q = 4096 · Decryption Threshold q/4 = 1024</span>
+              <span class="kl-mono" style="font-size:12.5px;color:var(--kl-fg-soft)" data-i18n="sc.e2.bar">Modulus q = 4096 · Decryption Threshold q/4 = 1024</span>
               <button type="button" id="sc-btn-gad-mal" class="sc-btn is-teal">Test Laconic Digit Overflow</button>
             </div>
             <canvas id="sc-canvas-gadget" class="sc-canvas" aria-label="Interactive FHE Gadget decomposition vs naive multiplication noise budget visualizer"></canvas>
             <div class="sc-controls-grid">
               <label class="sc-ctrl">
-                <span class="sc-ctrl-top"><span>Multiplier Scalar c</span><span id="sc-val-c" class="sc-ctrl-val">c = 1739</span></span>
+                <span class="sc-ctrl-top"><span data-i18n="sc.e2.lbl.c">Multiplier Scalar c</span><span id="sc-val-c" class="sc-ctrl-val">c = 1739</span></span>
                 <input type="range" id="sc-gad-c" class="sc-range" min="65" max="4020" step="1" value="1739" />
               </label>
               <label class="sc-ctrl">
-                <span class="sc-ctrl-top"><span>Gadget Base B</span><span id="sc-val-b" class="sc-ctrl-val">B = 8</span></span>
+                <span class="sc-ctrl-top"><span data-i18n="sc.e2.lbl.b">Gadget Base B</span><span id="sc-val-b" class="sc-ctrl-val">B = 8</span></span>
                 <input type="range" id="sc-gad-b" class="sc-range" min="0" max="4" step="1" value="2" />
               </label>
               <label class="sc-ctrl">
-                <span class="sc-ctrl-top"><span>Fresh Ciphertext Error |e|</span><span id="sc-val-e" class="sc-ctrl-val">|e| = 9</span></span>
+                <span class="sc-ctrl-top"><span data-i18n="sc.e2.lbl.e">Fresh Ciphertext Error |e|</span><span id="sc-val-e" class="sc-ctrl-val">|e| = 9</span></span>
                 <input type="range" id="sc-gad-e" class="sc-range" min="1" max="24" step="1" value="9" />
               </label>
             </div>
             <div class="sc-metrics-bar">
-              <span class="sc-metric-pill">Gadget Dimension: <strong id="sc-gad-ell">ℓ = 4 limbs</strong></span>
-              <span class="sc-metric-pill is-warn">Naive Error c·|e|: <strong id="sc-gad-naive">15651 ≥ q/4 (FAIL)</strong></span>
-              <span class="sc-metric-pill is-ok">Gadget Error Σ|cᵢ||e|: <strong id="sc-gad-out">72 &lt; q/4 (✓ SAFE)</strong></span>
+              <span class="sc-metric-pill"><span data-i18n="sc.e2.m.ell">Gadget Dimension: </span><strong id="sc-gad-ell">ℓ = 4 limbs</strong></span>
+              <span class="sc-metric-pill is-warn"><span data-i18n="sc.e2.m.naive">Naive Error c·|e|: </span><strong id="sc-gad-naive">15651 ≥ q/4 (FAIL)</strong></span>
+              <span class="sc-metric-pill is-ok"><span data-i18n="sc.e2.m.out">Gadget Error Σ|cᵢ||e|: </span><strong id="sc-gad-out">72 &lt; q/4 (✓ SAFE)</strong></span>
             </div>
           </div>
         </div>
@@ -200,41 +201,41 @@
       <section id="exhibit-uov" class="sc-card" data-tone="gold">
         <header class="sc-card-head">
           <div class="sc-card-title-group">
-            <span class="sc-card-idx">Exhibit 03 · Multivariate Quadratic Signatures</span>
-            <h2 class="sc-card-title">多变量公钥密码 UOV 的「油醋分离」极形式透视镜</h2>
+            <span class="sc-card-idx" data-i18n="sc.e3.idx">Exhibit 03 · Multivariate Quadratic Signatures</span>
+            <h2 class="sc-card-title" data-i18n="sc.e3.title">Polar-Form X-Ray of the UOV Oil-Vinegar Trapdoor</h2>
           </div>
-          <a href="/#publications" class="sc-card-link">返回学术论文展厅 ↗</a>
+          <a href="/#publications" class="sc-card-link" data-i18n="sc.e3.link">Back to Publications ↗</a>
         </header>
         <div class="sc-card-body">
           <div class="kl-intuition-card has-art-plate">
             <div class="kl-intuition-col">
-              <span class="kl-intuition-kicker">Overview</span>
-              <p>UOV 私钥令<strong>油×油二次项恒为 0</strong>（定醋即变线性方程），经仿射变换 <i>𝒯</i> 混淆为公钥；极形式 <span class="kl-math" data-tex="Q+Q^\top"><i>Q</i> + <i>Q</i><sup>⊤</sup></span> 可直接透视该零块陷门。</p>
+              <span class="kl-intuition-kicker" data-i18n="s4.kicker.overview">Overview</span>
+              <p data-i18n-html="sc.e3.ov">The UOV secret map forces all <strong>Oil×Oil quadratic terms to 0</strong> (fixing Vinegar yields a linear system), hidden under an affine map <i>𝒯</i>; the polar form <span class="kl-math" data-tex="Q+Q^\top"><i>Q</i> + <i>Q</i><sup>⊤</sup></span> directly exposes that zero trapdoor block.</p>
             </div>
             <div class="kl-intuition-col is-try">
-              <span class="kl-intuition-kicker">Interactive</span>
-              <p>切换 <strong>Public Key P</strong> 与 <strong>Unmix Trapdoor T⁻¹</strong>（或点矩阵），显露右下角 <strong>4×4 全零陷门块</strong>。</p>
+              <span class="kl-intuition-kicker" data-i18n="s4.kicker.try">Interactive</span>
+              <p data-i18n-html="sc.e3.try">Toggle <strong>Public Key P</strong> vs. <strong>Unmix Trapdoor T⁻¹</strong> (or click the matrix) to reveal the lower-right <strong>4×4 zero trapdoor block</strong>.</p>
             </div>
             <figure class="sc-art-plate">
               <div class="sc-art-frame">
                 <img src="/img/art/curiosity-uov.png" alt="Copperplate illustration of a separatory alembic decoupling golden oil from cobalt vinegar beside a 10x10 matrix exposing a 4x4 zero trapdoor block" width="640" height="400" loading="lazy" decoding="async" />
               </div>
-              <figcaption class="sc-art-cap"><span class="kl-mono">Plate III</span><span>Oil × Vinegar</span></figcaption>
+              <figcaption class="sc-art-cap"><span class="kl-mono">Plate III</span><span data-i18n="sc.e3.cap">Oil × Vinegar</span></figcaption>
             </figure>
           </div>
 
           <div class="sc-stage-wrap">
             <div class="sc-toolbar">
               <div class="sc-btn-row">
-                <button type="button" id="sc-btn-uov-pub" class="sc-btn">Public Key P = F ∘ T</button>
-                <button type="button" id="sc-btn-uov-trap" class="sc-btn is-active">Unmix Trapdoor (T⁻¹ · M_P · T⁻ᵀ)</button>
+                <button type="button" id="sc-btn-uov-pub" class="sc-btn" data-i18n="sc.e3.btn.pub">Public Key P = F ∘ T</button>
+                <button type="button" id="sc-btn-uov-trap" class="sc-btn is-active" data-i18n="sc.e3.btn.trap">Unmix Trapdoor (T⁻¹ · M_P · T⁻ᵀ)</button>
               </div>
-              <button type="button" id="sc-btn-uov-seed" class="sc-btn">Resample GF(31) Key</button>
+              <button type="button" id="sc-btn-uov-seed" class="sc-btn" data-i18n="sc.e3.btn.seed">Resample GF(31) Key</button>
             </div>
             <canvas id="sc-canvas-uov" class="sc-canvas is-tall" aria-label="Interactive UOV multivariate quadratic polar form 10x10 matrix heatmap"></canvas>
             <div class="sc-metrics-bar">
-              <span class="sc-metric-pill">Field: <strong>𝔽₃₁ (v = 6 Vinegar, o = 4 Oil)</strong></span>
-              <span class="sc-metric-pill is-ok">Structure: <strong id="sc-uov-state">4×4 Oil×Oil Block = 0 → Linear Solve!</strong></span>
+              <span class="sc-metric-pill"><span data-i18n="sc.e3.m.field">Field: </span><strong data-i18n="sc.e3.m.fieldval">𝔽₃₁ (v = 6 Vinegar, o = 4 Oil)</strong></span>
+              <span class="sc-metric-pill is-ok"><span data-i18n="sc.e3.m.struct">Structure: </span><strong id="sc-uov-state">4×4 Oil×Oil Block = 0 → Linear Solve!</strong></span>
             </div>
           </div>
         </div>
@@ -303,7 +304,8 @@
     </div>
 </footer>
 
-<script src="/js/main.js?v=20261227f"></script>
-<script src="/js/curiosities-lab.js?v=20261227f"></script>
+<script src="/js/main.js?v=20261227g"></script>
+<script src="/js/i18n-pages.js?v=20261227g"></script>
+<script src="/js/curiosities-lab.js?v=20261227g"></script>
     </body>
 </html>
