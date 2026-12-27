@@ -518,25 +518,60 @@
     return true;
   }
 
+  function wakeVisibleCanvases() {
+    var vh = window.innerHeight || document.documentElement.clientHeight || 900;
+    var now = performance.now() * 0.001;
+    var pal = null;
+    for (var i = 0; i < canvasTasks.length; i++) {
+      var task = canvasTasks[i];
+      if (task.drawerClosed) continue;
+      var target = task.obsTarget || (task.el.closest && task.el.closest(".kl-pub-acc")) || task.el;
+      var r = target.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.bottom >= -320 && r.top <= vh + 320) {
+        if (!task.visible) {
+          task.visible = true;
+          if (!pal) pal = getPalette(isDarkTheme());
+          if (resizeTask(task)) task.draw(task, now, pal);
+        }
+      }
+    }
+  }
+
   if ("IntersectionObserver" in window) {
     var visObs = new IntersectionObserver(function (entries) {
+      var now = performance.now() * 0.001;
+      var pal = null;
       for (var i = 0; i < entries.length; i++) {
         var ent = entries[i];
         for (var j = 0; j < canvasTasks.length; j++) {
           if (canvasTasks[j].obsTarget === ent.target) {
-            canvasTasks[j].visible = ent.isIntersecting;
+            var tkVis = canvasTasks[j];
+            tkVis.visible = ent.isIntersecting;
+            if (ent.isIntersecting && !tkVis.drawerClosed) {
+              if (!pal) pal = getPalette(isDarkTheme());
+              if (resizeTask(tkVis)) tkVis.draw(tkVis, now, pal);
+            }
           }
         }
       }
-    }, { rootMargin: "220px" });
+    }, { rootMargin: "320px 0px" });
 
-    window.addEventListener("load", function () {
+    function attachCanvasObservers() {
       for (var k = 0; k < canvasTasks.length; k++) {
         var tk = canvasTasks[k];
+        if (tk._observed) continue;
         tk.obsTarget = (tk.el.closest && tk.el.closest(".kl-pub-acc")) || tk.el;
         visObs.observe(tk.obsTarget);
+        tk._observed = true;
       }
-    });
+      wakeVisibleCanvases();
+    }
+
+    if (document.readyState === "complete") {
+      setTimeout(attachCanvasObservers, 0);
+    } else {
+      window.addEventListener("load", attachCanvasObservers);
+    }
   }
 
 
@@ -756,6 +791,8 @@
         if (F[gli].type === "hex") geoLoops.push(F[gli].v);
       }
 
+      var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
       var state = {
         hover: false,
         hoverW: 0,
@@ -768,47 +805,159 @@
         yawS: { x: 0.48, v: 0 },
         pitchS: { x: 0.34, v: 0 },
         rollS: { x: 0.0, v: 0 },
-        scaleS: { x: 1.0, v: 0 },
+        scaleS: { x: reduceMotion ? 1.0 : 0.965, v: 0 },
+        focusS: { x: reduceMotion ? 0.0 : 1.0, v: 0 },
+        introHoldUntil: reduceMotion ? 0 : -1,
+        lastAppliedF: -1,
+        lastFilterNone: false,
+        pHover: false,
+        pHoverW: 0,
+        pTargetRx: 0,
+        pTargetRy: 0,
+        pRx: 0,
+        pRy: 0,
         dragging: false,
+        dragMoved: false,
+        downX: 0,
+        downY: 0,
         crystalOnly: false,
         lastX: 0,
         lastY: 0,
         spinYaw: 0,
         spinPitch: 0,
-        velYaw: 0,
+        velYaw: reduceMotion ? 0 : 0.065,
         velPitch: 0
       };
 
       var stageWrap = document.getElementById("hero-voronoi-stage");
+      var portraitFrame = stageWrap && stageWrap.querySelector(".kl-portrait-frame");
       var capBtn = document.querySelector("[data-voronoi-xray]");
-      function toggleCrystalXray() {
+      var frontEl = document.getElementById("hero-voronoi-front");
+      var fctx = frontEl ? frontEl.getContext("2d") : null;
+      var frontDims = { w: 0, h: 0, dpr: 1 };
+      var lastClickToggleAt = 0;
+
+      function applyPortraitOpticalFocus(f, force) {
+        if (!portraitFrame) return;
+        var tiltDiff = Math.abs(state.pRx - (state._apRx || 0)) + Math.abs(state.pRy - (state._apRy || 0)) + Math.abs(state.pHoverW - (state._apHw || 0));
+        if (!force && Math.abs(f - state.lastAppliedF) <= 0.0008 && tiltDiff <= 0.0015) return;
+        state.lastAppliedF = f;
+        state._apRx = state.pRx;
+        state._apRy = state.pRy;
+        state._apHw = state.pHoverW;
+
+        portraitFrame.style.opacity = (1 - f * 0.87).toFixed(3);
+        var baseScale = 1 - f * 0.085;
+        var hoverBoost = 1 + state.pHoverW * (1 - f) * 0.014;
+        portraitFrame.style.setProperty("--crystal-scale", (baseScale * hoverBoost).toFixed(4));
+        portraitFrame.style.setProperty("--rx", state.pRx.toFixed(2) + "deg");
+        portraitFrame.style.setProperty("--ry", state.pRy.toFixed(2) + "deg");
+
+        if (f < 0.006) {
+          if (!state.lastFilterNone) {
+            portraitFrame.style.filter = "none";
+            state.lastFilterNone = true;
+          }
+        } else {
+          portraitFrame.style.filter = "blur(" + (f * 13.5).toFixed(2) + "px) saturate(" + (1 + f * 0.28).toFixed(2) + ")";
+          state.lastFilterNone = false;
+        }
+      }
+
+      /* Apply initial entrance optical state immediately before first paint */
+      applyPortraitOpticalFocus(clamp(state.focusS.x, 0, 1), true);
+
+      function toggleCrystalXray(withImpulse) {
+        state.introHoldUntil = 0;
         state.crystalOnly = !state.crystalOnly;
         if (stageWrap) stageWrap.classList.toggle("is-crystal-focus", state.crystalOnly);
         if (capBtn) capBtn.setAttribute("aria-pressed", state.crystalOnly ? "true" : "false");
-      }
-      if (capBtn) {
-        capBtn.addEventListener("click", toggleCrystalXray);
+        if (portraitFrame) {
+          portraitFrame.style.pointerEvents = state.crystalOnly ? "none" : "";
+          if (state.crystalOnly) {
+            state.pHover = false;
+            state.pTargetRx = 0;
+            state.pTargetRy = 0;
+          }
+        }
+        if (withImpulse !== false) {
+          state.velYaw += 0.052;
+          state.velPitch += 0.018;
+        }
       }
 
-      var pillarEls = document.querySelectorAll(".kl-pillar-col");
-      for (var pli = 0; pli < pillarEls.length; pli++) {
+      if (capBtn) {
+        capBtn.addEventListener("click", function () {
+          toggleCrystalXray(true);
+        });
+      }
+
+      if (portraitFrame) {
+        portraitFrame.addEventListener("click", function () {
+          toggleCrystalXray(true);
+        });
+        portraitFrame.addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter" || ev.key === " ") {
+            ev.preventDefault();
+            toggleCrystalXray(true);
+          }
+        });
+        portraitFrame.addEventListener("pointerenter", function () {
+          state.pHover = true;
+        });
+        portraitFrame.addEventListener("pointermove", function (ev) {
+          var r = portraitFrame.getBoundingClientRect();
+          if (r.width <= 0 || r.height <= 0) return;
+          var nx = clamp((ev.clientX - r.left) / r.width, 0, 1);
+          var ny = clamp((ev.clientY - r.top) / r.height, 0, 1);
+          state.pHover = true;
+          state.pTargetRx = (0.5 - ny) * 10.5;
+          state.pTargetRy = (nx - 0.5) * 10.5;
+          portraitFrame.style.setProperty("--sx", (nx * 100).toFixed(1) + "%");
+          portraitFrame.style.setProperty("--sy", (ny * 100).toFixed(1) + "%");
+        });
+        portraitFrame.addEventListener("pointerleave", function () {
+          state.pHover = false;
+          state.pTargetRx = 0;
+          state.pTargetRy = 0;
+        });
+      }
+
+      var reelToneMap = { blue: 0, teal: 1, gold: 2, ok: 3 };
+      var reelItems = document.querySelectorAll(".kl-reel-item, .kl-pillar-col");
+      for (var pli = 0; pli < reelItems.length; pli++) {
         (function (idx, pel) {
-          pel.addEventListener("pointerenter", function () { state.pillarTone = idx; });
-          pel.addEventListener("pointerleave", function () { if (state.pillarTone === idx) state.pillarTone = -1; });
-        })(pli, pillarEls[pli]);
+          var toneName = pel.getAttribute("data-tone");
+          var toneIdx = (toneName && reelToneMap[toneName] !== undefined) ? reelToneMap[toneName] : (idx % 4);
+          pel.addEventListener("pointerenter", function () { state.pillarTone = toneIdx; });
+          pel.addEventListener("pointerleave", function () { if (state.pillarTone === toneIdx) state.pillarTone = -1; });
+        })(pli, reelItems[pli]);
       }
 
       var vorEl = document.getElementById("hero-voronoi-back");
       if (vorEl) {
+        vorEl.addEventListener("click", function (ev) {
+          if (state.dragMoved) return;
+          if (ev && ev.detail >= 2) return;
+          lastClickToggleAt = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+          toggleCrystalXray(true);
+        });
         vorEl.addEventListener("dblclick", function () {
+          if (state.dragMoved) return;
           state.spinYaw = 0;
           state.spinPitch = 0;
           state.velYaw = 0;
           state.velPitch = 0;
-          toggleCrystalXray();
+          var tNow = (typeof performance !== "undefined" && performance.now) ? performance.now() : Date.now();
+          if (tNow - lastClickToggleAt > 450) {
+            toggleCrystalXray(false);
+          }
         });
         vorEl.addEventListener("pointerdown", function (ev) {
           state.dragging = true;
+          state.dragMoved = false;
+          state.downX = ev.clientX;
+          state.downY = ev.clientY;
           state.lastX = ev.clientX;
           state.lastY = ev.clientY;
           state.velYaw = 0;
@@ -819,10 +968,14 @@
         });
         window.addEventListener("pointermove", function (ev) {
           if (!state.dragging) return;
+          if (!state.dragMoved && Math.hypot(ev.clientX - state.downX, ev.clientY - state.downY) > 4) {
+            state.dragMoved = true;
+          }
           var dx = ev.clientX - state.lastX;
           var dy = ev.clientY - state.lastY;
           state.lastX = ev.clientX;
           state.lastY = ev.clientY;
+          if (!state.dragMoved) return;
           var invDt = 1 / Math.max(0.006, frameDt);
           state.velYaw = clamp(dx * 0.0085 * Math.min(2.2, invDt / 60), -4.5, 4.5);
           state.velPitch = clamp(dy * 0.0072 * Math.min(2.2, invDt / 60), -3.6, 3.6);
@@ -860,6 +1013,33 @@
         var ctx = t.ctx, w = t.w, h = t.h;
         ctx.clearRect(0, 0, w, h);
 
+        /* Lockstep DPI sizing & clear for front crystal overlay canvas */
+        if (frontEl && fctx) {
+          var fdpr = t.dpr || Math.min(window.devicePixelRatio || 1, 2.5);
+          if (frontDims.w !== w || frontDims.h !== h || frontDims.dpr !== fdpr) {
+            frontDims.w = w;
+            frontDims.h = h;
+            frontDims.dpr = fdpr;
+            frontEl.width = Math.round(w * fdpr);
+            frontEl.height = Math.round(h * fdpr);
+          }
+          fctx.setTransform(fdpr, 0, 0, fdpr, 0, 0);
+          fctx.globalCompositeOperation = "source-over";
+          fctx.clearRect(0, 0, w, h);
+        }
+        var frontCtx = fctx || ctx;
+
+        /* Optical rack-focus & page-load 1.05s crystalline materialization */
+        if (state.introHoldUntil < 0) state.introHoldUntil = now + 0.16;
+        var targetFocus = (now < state.introHoldUntil) ? 1.0 : (state.crystalOnly ? 1.0 : 0.0);
+        var focusW = critSpring(state.focusS, targetFocus, 5.4);
+        var f = clamp(focusW, 0, 1);
+
+        state.pHoverW = dampVal(state.pHoverW, (state.pHover && !state.crystalOnly) ? 1 : 0, 10.5);
+        state.pRx = dampVal(state.pRx, (state.pHover && !state.crystalOnly) ? state.pTargetRx : 0, 14.0);
+        state.pRy = dampVal(state.pRy, (state.pHover && !state.crystalOnly) ? state.pTargetRy : 0, 14.0);
+        applyPortraitOpticalFocus(f, false);
+
         /* Smoothly blend cursor engagement so entering/leaving hero NEVER kicks crystal */
         state.hoverW = dampVal(state.hoverW, (state.hover && !state.dragging) ? 1 : 0, 4.8);
         state.shx = dampVal(state.shx, state.hx, 7.2);
@@ -879,16 +1059,18 @@
         var targetYaw = now * 0.19 + state.spinYaw + state.hoverW * (state.shx - 0.5) * 1.18;
         var targetPitch = 0.30 + state.spinPitch + Math.sin(now * 0.34) * 0.075 + state.hoverW * (state.shy - 0.5) * 0.76;
         var targetRoll = Math.cos(now * 0.24) * 0.045 + state.hoverW * (state.shx - 0.5) * -0.18;
-        var targetScale = (state.crystalOnly ? 1.055 : 1.0) + Math.sin(now * 0.9) * 0.008;
+        var targetScale = (1.0 - targetFocus * 0.035) + Math.sin(now * 0.9) * 0.006;
 
         var yaw = critSpring(state.yawS, targetYaw, state.dragging ? 20 : 6.8);
         var pitch = critSpring(state.pitchS, targetPitch, state.dragging ? 20 : 6.8);
         var roll = critSpring(state.rollS, targetRoll, 6.0);
         var breatheScale = critSpring(state.scaleS, targetScale, 7.5);
 
-        var cx = w * 0.5, cy = h * 0.5 + Math.sin(now * 0.9) * 1.6;
-        var outerR = Math.min(w, h) * 0.474;
-        var scale = (outerR * 0.96 * breatheScale) / Math.sqrt(5);
+        var pCx = w * 0.5, pCy = h * 0.5;
+        var cx = pCx, cy = pCy + Math.sin(now * 0.9) * 1.4;
+        var outerR = Math.min(w, h) * 0.478;
+        var portraitR = Math.min(w, h) * (104 / 328);
+        var scale = (outerR * 0.985 * breatheScale) / Math.sqrt(5);
 
         var cyw = Math.cos(yaw), syw = Math.sin(yaw);
         var cpt = Math.cos(pitch), spt = Math.sin(pitch);
@@ -914,10 +1096,10 @@
           };
         }
 
-        /* 1. Luminous halo aura ring (clean behind central 150x150 portrait) */
-        var haloGrad = ctx.createRadialGradient(cx, cy, outerR * 0.50, cx, cy, outerR * 1.04);
+        /* 1. Luminous halo aura ring (back canvas, behind circular portrait) */
+        var haloGrad = ctx.createRadialGradient(cx, cy, outerR * 0.56, cx, cy, outerR * 1.03);
         haloGrad.addColorStop(0.0, hexRgba(pal.teal, 0));
-        haloGrad.addColorStop(0.35, hexRgba(pal.teal, pal.dark ? 0.13 : 0.09));
+        haloGrad.addColorStop(0.35, hexRgba(pal.teal, pal.dark ? 0.14 : 0.095));
         haloGrad.addColorStop(0.70, hexRgba(pal.blue, pal.dark ? 0.10 : 0.065));
         haloGrad.addColorStop(0.88, hexRgba(pal.gold, pal.dark ? 0.08 : 0.05));
         haloGrad.addColorStop(1.0, hexRgba(pal.blue, 0));
@@ -926,7 +1108,7 @@
         ctx.arc(cx, cy, outerR * 1.04, 0, Math.PI * 2);
         ctx.fill();
 
-        /* 2. Precision dual astrolabe rings & vernier ticks */
+        /* 2. Precision dual astrolabe rings & vernier ticks (back canvas) */
         ctx.save();
         ctx.strokeStyle = hexRgba(pal.teal, pal.dark ? 0.30 : 0.24);
         ctx.lineWidth = 1.05;
@@ -987,7 +1169,7 @@
           P.push(proj(rot3(V[vi][0], V[vi][1], V[vi][2])));
         }
 
-        /* 4. Depth-sort all 14 translucent crystal facets (Painter's Algorithm) */
+        /* 4. Split-depth Painter's Algorithm across Back Canvas & Front Canvas */
         var drawFaces = [];
         for (var fi = 0; fi < F.length; fi++) {
           var fc = F[fi];
@@ -1003,33 +1185,34 @@
           var item = drawFaces[dfi];
           var fc2 = item.f;
           var rn2 = item.rn;
-          var front = rn2[2] >= -0.05;
+          var front = rn2[2] >= -0.02;
           var pts = fc2.v;
+          var dctx = front ? frontCtx : ctx;
 
-          ctx.beginPath();
-          ctx.moveTo(P[pts[0]].x, P[pts[0]].y);
+          dctx.beginPath();
+          dctx.moveTo(P[pts[0]].x, P[pts[0]].y);
           for (var pk = 1; pk < pts.length; pk++) {
-            ctx.lineTo(P[pts[pk]].x, P[pts[pk]].y);
+            dctx.lineTo(P[pts[pk]].x, P[pts[pk]].y);
           }
-          ctx.closePath();
+          dctx.closePath();
 
           if (!front) {
-            /* Back crystal facets: subtle translucent interior depth */
+            /* Back crystal facets on #hero-voronoi-back (behind portrait) */
             var backCol = fc2.type === "sq" ? pal.gold : pal.blue;
-            ctx.fillStyle = hexRgba(backCol, pal.dark ? 0.045 : 0.032);
-            ctx.fill();
-            ctx.strokeStyle = hexRgba(pal.blue, pal.dark ? 0.19 : 0.15);
-            ctx.lineWidth = 0.85;
-            ctx.stroke();
+            dctx.fillStyle = hexRgba(backCol, pal.dark ? 0.05 : 0.036);
+            dctx.fill();
+            dctx.strokeStyle = hexRgba(pal.blue, pal.dark ? 0.21 : 0.16);
+            dctx.lineWidth = 0.88;
+            dctx.stroke();
           } else {
-            /* Front crystal facets: Lambertian + Blinn-Phong + Fresnel jewel shading */
+            /* Front crystal facets on #hero-voronoi-front (encapsulating portrait) */
             var diff = Math.max(0, rn2[0] * L1[0] + rn2[1] * L1[1] + rn2[2] * L1[2]);
             var rimDiff = Math.max(0, rn2[0] * L2[0] + rn2[1] * L2[1] + rn2[2] * L2[2]);
             var spec = Math.pow(Math.max(0, rn2[0] * H1[0] + rn2[1] * H1[1] + rn2[2] * H1[2]), 14);
             var fresnel = Math.pow(clamp(1 - Math.max(0, rn2[2]), 0, 1), 1.8);
 
             var pA = P[pts[0]], pMid = P[pts[Math.floor(pts.length * 0.5)]];
-            var fGrad = ctx.createLinearGradient(pA.x, pA.y, pMid.x, pMid.y);
+            var fGrad = dctx.createLinearGradient(pA.x, pA.y, pMid.x, pMid.y);
 
             if (fc2.type === "sq") {
               var aSq1 = (pal.dark ? 0.11 : 0.08) + diff * (pal.dark ? 0.14 : 0.11) + spec * 0.22;
@@ -1042,39 +1225,56 @@
               fGrad.addColorStop(0, hexRgba(pal.teal, aHx1));
               fGrad.addColorStop(1, hexRgba(pal.blue, aHx2));
             }
-            ctx.fillStyle = fGrad;
-            ctx.fill();
+            dctx.fillStyle = fGrad;
+            dctx.fill();
 
             /* Subtle specular sheen flash when catching key light */
             if (spec > 0.18) {
-              ctx.fillStyle = hexRgba(pal.dark ? pal.fg : pal.cardBg, spec * (pal.dark ? 0.24 : 0.34));
-              ctx.fill();
+              dctx.fillStyle = hexRgba(pal.dark ? pal.fg : pal.cardBg, spec * (pal.dark ? 0.24 : 0.34));
+              dctx.fill();
             }
 
             /* Crisp rim-lit crystal facet edges */
             var edgeCol = (fc2.type === "sq" && (spec > 0.12 || fresnel > 0.45)) ? pal.gold : pal.teal;
             var edgeAlpha = (pal.dark ? 0.38 : 0.30) + fresnel * 0.34 + spec * 0.25;
-            ctx.strokeStyle = hexRgba(edgeCol, clamp(edgeAlpha, 0.25, 0.88));
-            ctx.lineWidth = 1.15 + fresnel * 0.55;
-            ctx.stroke();
+            dctx.strokeStyle = hexRgba(edgeCol, clamp(edgeAlpha, 0.25, 0.88));
+            dctx.lineWidth = 1.15 + fresnel * 0.55;
+            dctx.stroke();
 
-            /* Subtle dual lattice center glint on forward-facing square facets */
+            /* Dual lattice center glint on forward-facing square facets */
             if (fc2.type === "sq" && rn2[2] > 0.32) {
               var pc = proj(rot3(fc2.c[0], fc2.c[1], fc2.c[2]));
               var glint = clamp((rn2[2] - 0.32) / 0.68, 0, 1);
-              ctx.fillStyle = hexRgba(pal.gold, glint * (pal.dark ? 0.36 : 0.28));
-              ctx.beginPath();
-              ctx.arc(pc.x, pc.y, 4.8 * glint, 0, Math.PI * 2);
-              ctx.fill();
-              ctx.fillStyle = hexRgba(pal.gold, glint * 0.85);
-              ctx.beginPath();
-              ctx.arc(pc.x, pc.y, 1.8, 0, Math.PI * 2);
-              ctx.fill();
+              dctx.fillStyle = hexRgba(pal.gold, glint * (pal.dark ? 0.36 : 0.28));
+              dctx.beginPath();
+              dctx.arc(pc.x, pc.y, 4.8 * glint, 0, Math.PI * 2);
+              dctx.fill();
+              dctx.fillStyle = hexRgba(pal.gold, glint * 0.85);
+              dctx.beginPath();
+              dctx.arc(pc.x, pc.y, 1.8, 0, Math.PI * 2);
+              dctx.fill();
             }
           }
         }
 
-        /* 5. Connected geodesic pulses gliding seamlessly around hexagonal loops */
+        /* 5. Back vertices on #hero-voronoi-back (pv.z < -0.02) */
+        for (var vjb = 0; vjb < P.length; vjb++) {
+          var pvb = P[vjb];
+          if (pvb.z >= -0.02) continue;
+          var bDepthA = clamp((pvb.z + 2.3) / 2.28, 0.10, 0.48);
+          var bAccent = (vjb % 6 === 2);
+          var bCol = bAccent ? pal.gold : pal.blue;
+          ctx.fillStyle = hexRgba(bCol, bDepthA * (pal.dark ? 0.22 : 0.16));
+          ctx.beginPath();
+          ctx.arc(pvb.x, pvb.y, bAccent ? 3.8 : 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = hexRgba(bCol, bDepthA * (pal.dark ? 0.62 : 0.48));
+          ctx.beginPath();
+          ctx.arc(pvb.x, pvb.y, bAccent ? 1.65 : 1.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        /* 6. Connected front geodesic pulses on #hero-voronoi-front ((ea.z + eb.z) * 0.5 >= -0.02) */
         var pillarCols = [pal.blue, pal.teal, pal.gold, pal.ok];
         var resCol = state.pillarTone >= 0 ? pillarCols[state.pillarTone % 4] : null;
         for (var pi2 = 0; pi2 < 4 && pi2 < geoLoops.length; pi2++) {
@@ -1086,63 +1286,110 @@
           var vB = loop[(segI + 1) % loop.length];
           var vPrev = loop[(segI + loop.length - 1) % loop.length];
           var ea = P[vA], eb = P[vB], ep = P[vPrev];
-          if ((ea.z + eb.z) * 0.5 < -0.15) continue;
+          if ((ea.z + eb.z) * 0.5 < -0.02) continue;
 
           var px = lerp(ea.x, eb.x, frac);
           var py = lerp(ea.y, eb.y, frac);
           var tailSpan = 0.34;
           var pCol = resCol || ((pi2 % 2 === 0) ? pal.gold : pal.teal);
-          var depthVis = clamp(((ea.z + eb.z) * 0.5 + 0.15) / 1.6, 0.2, 1.0);
+          var depthVis = clamp(((ea.z + eb.z) * 0.5 + 0.15) / 1.6, 0.25, 1.0);
 
-          ctx.save();
-          ctx.strokeStyle = hexRgba(pCol, (pal.dark ? 0.68 : 0.56) * depthVis);
-          ctx.lineWidth = 1.85;
-          ctx.lineCap = "round";
-          ctx.lineJoin = "round";
-          ctx.beginPath();
+          frontCtx.save();
+          frontCtx.strokeStyle = hexRgba(pCol, (pal.dark ? 0.70 : 0.58) * depthVis);
+          frontCtx.lineWidth = 1.85;
+          frontCtx.lineCap = "round";
+          frontCtx.lineJoin = "round";
+          frontCtx.beginPath();
           if (frac >= tailSpan) {
-            ctx.moveTo(lerp(ea.x, eb.x, frac - tailSpan), lerp(ea.y, eb.y, frac - tailSpan));
-            ctx.lineTo(px, py);
+            frontCtx.moveTo(lerp(ea.x, eb.x, frac - tailSpan), lerp(ea.y, eb.y, frac - tailSpan));
+            frontCtx.lineTo(px, py);
           } else {
-            /* Seamless wrap around the shared vertex from previous adjacent edge! */
             var rem = tailSpan - frac;
-            ctx.moveTo(lerp(ep.x, ea.x, 1 - rem), lerp(ep.y, ea.y, 1 - rem));
-            ctx.lineTo(ea.x, ea.y);
-            ctx.lineTo(px, py);
+            frontCtx.moveTo(lerp(ep.x, ea.x, 1 - rem), lerp(ep.y, ea.y, 1 - rem));
+            frontCtx.lineTo(ea.x, ea.y);
+            frontCtx.lineTo(px, py);
           }
-          ctx.stroke();
+          frontCtx.stroke();
 
-          ctx.fillStyle = hexRgba(pCol, 0.85 * depthVis);
-          ctx.beginPath();
-          ctx.arc(px, py, 2.0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
+          frontCtx.fillStyle = hexRgba(pCol, 0.88 * depthVis);
+          frontCtx.beginPath();
+          frontCtx.arc(px, py, 2.0, 0, Math.PI * 2);
+          frontCtx.fill();
+          frontCtx.restore();
         }
 
-        /* 6. Glowing front lattice vertices with jewel halo */
+        /* 7. Glowing front lattice vertices on #hero-voronoi-front (pv.z >= -0.02) */
         for (var vj = 0; vj < P.length; vj++) {
           var pv = P[vj];
-          if (pv.z < -0.15) continue;
-          var depthA = clamp((pv.z + 0.15) / 2.35, 0.18, 1);
+          if (pv.z < -0.02) continue;
+          var depthA = clamp((pv.z + 0.15) / 2.35, 0.22, 1);
           var isAccent = (vj % 6 === 2);
           var vCol = isAccent ? pal.gold : pal.teal;
           var rGlow = (isAccent ? 7.2 : 5.2) * (0.65 + depthA * 0.45);
-          ctx.fillStyle = hexRgba(vCol, depthA * (pal.dark ? 0.30 : 0.22));
-          ctx.beginPath();
-          ctx.arc(pv.x, pv.y, rGlow, 0, Math.PI * 2);
-          ctx.fill();
+          frontCtx.fillStyle = hexRgba(vCol, depthA * (pal.dark ? 0.30 : 0.22));
+          frontCtx.beginPath();
+          frontCtx.arc(pv.x, pv.y, rGlow, 0, Math.PI * 2);
+          frontCtx.fill();
 
-          ctx.fillStyle = hexRgba(vCol, clamp(depthA * 0.95, 0.35, 0.96));
-          ctx.beginPath();
-          ctx.arc(pv.x, pv.y, isAccent ? 2.75 : 2.0, 0, Math.PI * 2);
-          ctx.fill();
+          frontCtx.fillStyle = hexRgba(vCol, clamp(depthA * 0.95, 0.35, 0.96));
+          frontCtx.beginPath();
+          frontCtx.arc(pv.x, pv.y, isAccent ? 2.75 : 2.0, 0, Math.PI * 2);
+          frontCtx.fill();
 
           if (depthA > 0.72) {
-            ctx.fillStyle = hexRgba(pal.dark ? pal.fg : pal.cardBg, 0.82);
-            ctx.beginPath();
-            ctx.arc(pv.x - 0.5, pv.y - 0.5, 0.9, 0, Math.PI * 2);
-            ctx.fill();
+            frontCtx.fillStyle = hexRgba(pal.dark ? pal.fg : pal.cardBg, 0.82);
+            frontCtx.beginPath();
+            frontCtx.arc(pv.x - 0.5, pv.y - 0.5, 0.9, 0, Math.PI * 2);
+            frontCtx.fill();
           }
+        }
+
+        /* 8. Radial Face-Clear Iris Mask on #hero-voronoi-front (destination-out) */
+        if (fctx && f < 0.996) {
+          var irisCy = cy - portraitR * 0.12;
+          var innerR = Math.max(0, portraitR * 0.78 * (1 - f));
+          var midR = Math.max(innerR + 0.5, portraitR * (0.90 - 0.50 * f));
+          var outerRMask = Math.max(midR + 0.5, portraitR * (1.03 - 0.35 * f));
+          var centerErase = clamp((1 - f) / 0.16, 0, 1);
+          var midErase = (1 - f) * 0.62;
+          var midStop = clamp((midR - innerR) / Math.max(1e-3, outerRMask - innerR), 0.05, 0.95);
+
+          fctx.save();
+          fctx.globalCompositeOperation = "destination-out";
+          var irisGrad = fctx.createRadialGradient(pCx, irisCy, innerR, pCx, irisCy, outerRMask);
+          irisGrad.addColorStop(0.0, "rgba(0,0,0," + centerErase.toFixed(3) + ")");
+          irisGrad.addColorStop(midStop, "rgba(0,0,0," + midErase.toFixed(3) + ")");
+          irisGrad.addColorStop(1.0, "rgba(0,0,0,0)");
+          fctx.fillStyle = irisGrad;
+          fctx.beginPath();
+          fctx.arc(pCx, irisCy, outerRMask + 1, 0, Math.PI * 2);
+          fctx.fill();
+          fctx.restore();
+        }
+
+        /* 9. Delicate caustic optical iris ring during rack-focus transition */
+        if (fctx && f > 0.015 && f < 0.985) {
+          var irisRingR = portraitR * (0.22 + 0.78 * (1 - f));
+          var irisAlpha = Math.sin(f * Math.PI) * 0.45;
+          fctx.save();
+          fctx.globalCompositeOperation = "source-over";
+          var cGrad = fctx.createLinearGradient(pCx - irisRingR, pCy - irisRingR, pCx + irisRingR, pCy + irisRingR);
+          cGrad.addColorStop(0.0, hexRgba(pal.teal, irisAlpha));
+          cGrad.addColorStop(0.5, hexRgba(pal.gold, clamp(irisAlpha * 1.15, 0, 1)));
+          cGrad.addColorStop(1.0, hexRgba(pal.teal, irisAlpha));
+
+          fctx.strokeStyle = hexRgba(pal.teal, irisAlpha * 0.36);
+          fctx.lineWidth = 5.0;
+          fctx.beginPath();
+          fctx.arc(pCx, pCy, irisRingR, 0, Math.PI * 2);
+          fctx.stroke();
+
+          fctx.strokeStyle = cGrad;
+          fctx.lineWidth = 1.4;
+          fctx.beginPath();
+          fctx.arc(pCx, pCy, irisRingR, 0, Math.PI * 2);
+          fctx.stroke();
+          fctx.restore();
         }
       });
     })();
@@ -5306,7 +5553,7 @@
           { t: " → " },
           { t: "H", i: true }, { t: "A", sub: true, i: true }
         ],
-        z1Pad, stacked ? 22 : 24,
+        z1Pad, stacked ? 20 : 24,
         { size: stacked ? 12 : 13, color: pal.fg, weight: "620", maxWidth: z1W, minSize: 10.5 }
       );
 
@@ -5319,7 +5566,7 @@
       var matTotalW = mCols * cellW + gapSplit;
       var matTotalH = mRows * cellH;
       var mx0 = Math.round(z1Cx - matTotalW * 0.5);
-      var my0 = stacked ? 44 : 58;
+      var my0 = stacked ? 50 : 58;
 
       /* Bracket rails around [H_A | H_Abar] */
       ctx.strokeStyle = pal.ruleMid;
@@ -5714,7 +5961,7 @@
           { t: "D", i: true }, { t: "short", sub: true },
           { t: " (s* = 36)" }
         ],
-        z1Pad, stacked ? 22 : 24,
+        z1Pad, stacked ? 20 : 24,
         { size: stacked ? 12 : 13, color: pal.fg, weight: "620", maxWidth: z1W, minSize: 10.5 }
       );
 
@@ -5726,7 +5973,7 @@
       var dmW = dCols * dcW;
       var dmH = dRows * dcH;
       var dx0 = Math.round(z1Cx - dmW * 0.5);
-      var dy0 = stacked ? 44 : 56;
+      var dy0 = stacked ? 50 : 56;
 
       /* Active dual rows vs shortened rows */
       var actH = (dRows - cutRows) * dcH;
@@ -6819,17 +7066,39 @@
     }
   })();
 
+  function paintOpenCanvasesNow() {
+    var now = performance.now() * 0.001;
+    var pal = getPalette(isDarkTheme());
+    for (var i = 0; i < canvasTasks.length; i++) {
+      var task = canvasTasks[i];
+      if (task.drawerClosed) continue;
+      if (resizeTask(task)) task.draw(task, now, pal);
+    }
+  }
+
   function kickCanvases() {
     syncDrawerCanvasSleep();
+    paintOpenCanvasesNow();
     window.dispatchEvent(new Event("resize"));
     requestAnimationFrame(function () {
       syncAllLiquidPills(false);
+      paintOpenCanvasesNow();
       window.dispatchEvent(new Event("resize"));
     });
     setTimeout(function () {
       syncAllLiquidPills(false);
+      paintOpenCanvasesNow();
       window.dispatchEvent(new Event("resize"));
     }, 120);
+  }
+
+  paintOpenCanvasesNow();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", paintOpenCanvasesNow);
+  }
+  window.addEventListener("load", paintOpenCanvasesNow);
+  if (document.fonts && document.fonts.ready && typeof document.fonts.ready.then === "function") {
+    document.fonts.ready.then(paintOpenCanvasesNow);
   }
 
   var pubShowcase = document.getElementById("pub-showcase");
@@ -6857,10 +7126,20 @@
   }
   window.__klSetSecCollapsed = setSectionCollapsed;
 
-  function setPubAccOpen(id, open) {
+  function setPubAccOpen(id, open, opts) {
     var card = document.getElementById(id);
     if (!card) return;
     var isOpen = !!open;
+    if (isOpen && !(opts && opts.allowMultiple)) {
+      for (var oi = 0; oi < pubAccIds.length; oi++) {
+        var otherId = pubAccIds[oi];
+        if (otherId === id) continue;
+        var otherCard = document.getElementById(otherId);
+        if (otherCard && otherCard.classList.contains("is-open")) {
+          setPubAccOpen(otherId, false, { allowMultiple: true });
+        }
+      }
+    }
     card.classList.toggle("is-open", isOpen);
     var row = card.querySelector('[data-acc-toggle="' + id + '"]');
     if (row) row.setAttribute("aria-expanded", isOpen ? "true" : "false");
@@ -6868,7 +7147,7 @@
     if (btn) {
       btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
       var lbl = btn.querySelector(".kl-acc-label");
-      if (lbl) lbl.textContent = isOpen ? "Hide Demo" : "Interactive Demo";
+      if (lbl) lbl.textContent = isOpen ? "Hide Demo" : "Live Demo";
     }
     syncDrawerCanvasSleep();
     if (isOpen) {
@@ -6887,15 +7166,8 @@
   function syncPubShowcaseBorders() {
     if (!pubShowcase) return;
     var cards = pubShowcase.querySelectorAll(".kl-pub-acc");
-    var firstSeen = false;
     for (var i = 0; i < cards.length; i++) {
-      var hidden = cards[i].classList.contains("kl-hidden") || cards[i].classList.contains("kl-folded");
-      if (!hidden && !firstSeen) {
-        cards[i].style.borderTop = "0";
-        firstSeen = true;
-      } else {
-        cards[i].style.borderTop = "";
-      }
+      cards[i].style.borderTop = "";
     }
   }
 
@@ -6959,12 +7231,32 @@
     });
   }
 
+  function measureClosingHeightAbove(targetEl) {
+    if (!targetEl || !pubShowcase) return 0;
+    var targetTop = targetEl.getBoundingClientRect().top;
+    var accs = pubShowcase.querySelectorAll(".kl-pub-acc.is-open");
+    var delta = 0;
+    for (var i = 0; i < accs.length; i++) {
+      if (accs[i] === targetEl || accs[i].contains(targetEl)) continue;
+      if (accs[i].getBoundingClientRect().top < targetTop) {
+        var dr = accs[i].querySelector(".kl-pub-acc-drawer");
+        if (dr) delta += dr.getBoundingClientRect().height;
+      }
+    }
+    return delta;
+  }
+
   window.__klEnsureVisible = function (sel) {
     if (!sel) return;
     if (sel === "#publications" || sel.indexOf("#pub-") === 0 || sel === "#vis-ai-01" || sel === "#vis-ai-02" || sel.indexOf("#vis-pub-") === 0) {
       setSectionCollapsed("publications", false);
     }
     var bare = sel.charAt(0) === "#" ? sel.slice(1) : sel;
+    var targetCard = document.getElementById(bare);
+    if (targetCard && targetCard.classList.contains("kl-hidden") && pubTrackState !== "all") {
+      var allTab = document.querySelector('.pub-tab[data-track="all"]');
+      if (allTab) allTab.click();
+    }
     if (pubListIds.indexOf(bare) !== -1) setPubListExpanded(true, true);
     if (pubAccIds.indexOf(bare) !== -1) setPubAccOpen(bare, true);
     if (sel === "#vis-ai-01") setPubAccOpen("pub-tii", true);
@@ -6979,10 +7271,10 @@
   };
 
   window.__klSetAllFold = function (expandAll) {
-    var secs = ["publications", "ai-crypto", "competitions", "problem-setting", "posts"];
+    var secs = ["ai-crypto", "competitions", "problem-setting", "publications", "posts"];
     for (var i = 0; i < secs.length; i++) setSectionCollapsed(secs[i], false);
     for (var a = 0; a < pubAccIds.length; a++) {
-      setPubAccOpen(pubAccIds[a], !!expandAll);
+      setPubAccOpen(pubAccIds[a], expandAll ? true : (a === 0), { allowMultiple: true });
     }
     setPubListExpanded(expandAll, true);
     if (expandAll) {
@@ -6995,9 +7287,9 @@
       syncPostTabs("all");
       renderPosts("all");
     } else {
-      syncCompTabs("");
+      syncCompTabs("top");
       renderCompetitions("top", 5);
-      syncRoleTabs("");
+      syncRoleTabs("top");
       roleGrpOpen.lead = true;
       roleGrpOpen.author = true;
       renderAuthoring("top");
@@ -7008,6 +7300,29 @@
   };
 
   document.addEventListener("click", function (ev) {
+    var openPub = ev.target.closest && ev.target.closest("[data-open-pub]");
+    if (openPub) {
+      ev.preventDefault();
+      var pid = openPub.getAttribute("data-open-pub");
+      var pEl = document.getElementById(pid);
+      if (pEl) {
+        if (pEl.classList.contains("kl-hidden") && pubTrackState !== "all") {
+          var resetTab = document.querySelector('.pub-tab[data-track="all"]');
+          if (resetTab) resetTab.click();
+        }
+        setSectionCollapsed("publications", false);
+        var shrinkAbove = pubAccIds.indexOf(pid) !== -1 ? measureClosingHeightAbove(pEl) : 0;
+        window.__klEnsureVisible("#" + pid);
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", "#" + pid);
+        }
+        requestAnimationFrame(function () {
+          var destY = pEl.getBoundingClientRect().top + window.scrollY - shrinkAbove - 78;
+          window.scrollTo({ top: Math.max(0, destY), behavior: "smooth" });
+        });
+      }
+      return;
+    }
     var pillar = ev.target.closest && ev.target.closest("[data-pillar-track]");
     if (pillar) {
       var pTrack = pillar.getAttribute("data-pillar-track");
@@ -7017,7 +7332,29 @@
     var a = ev.target.closest && ev.target.closest('a[href^="#"]');
     if (!a) return;
     var href = a.getAttribute("href");
-    if (href && href.length > 1) window.__klEnsureVisible(href);
+    if (href && href.length > 1) {
+      var bareHref = href.slice(1);
+      var targetEl = document.getElementById(bareHref);
+      if (targetEl && pubAccIds.indexOf(bareHref) !== -1) {
+        ev.preventDefault();
+        if (targetEl.classList.contains("kl-hidden") && pubTrackState !== "all") {
+          var allT = document.querySelector('.pub-tab[data-track="all"]');
+          if (allT) allT.click();
+        }
+        setSectionCollapsed("publications", false);
+        var deltaH = measureClosingHeightAbove(targetEl);
+        window.__klEnsureVisible(href);
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, "", href);
+        }
+        requestAnimationFrame(function () {
+          var y = targetEl.getBoundingClientRect().top + window.scrollY - deltaH - 78;
+          window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+        });
+        return;
+      }
+      window.__klEnsureVisible(href);
+    }
   });
 
   for (var pt = 0; pt < pubTabs.length; pt++) {
@@ -7042,6 +7379,25 @@
         }
         if (show && pubShowcase && pubShowcase.contains(pubItems[m])) showVis++;
         if (show && pubList && pubList.contains(pubItems[m])) listVis++;
+      }
+      /* Ensure filtered track always spotlights an active visible interactive demo */
+      var firstVisAccId = "";
+      var hasVisibleOpenAcc = false;
+      for (var ai = 0; ai < pubAccIds.length; ai++) {
+        var acEl = document.getElementById(pubAccIds[ai]);
+        if (!acEl) continue;
+        var acHidden = acEl.classList.contains("kl-hidden") || acEl.classList.contains("kl-folded");
+        if (!acHidden && !firstVisAccId) firstVisAccId = pubAccIds[ai];
+        if (acEl.classList.contains("is-open")) {
+          if (acHidden) {
+            setPubAccOpen(pubAccIds[ai], false, { allowMultiple: true });
+          } else {
+            hasVisibleOpenAcc = true;
+          }
+        }
+      }
+      if (!hasVisibleOpenAcc && firstVisAccId) {
+        setPubAccOpen(firstVisAccId, true);
       }
       if (pubShowcase) pubShowcase.classList.toggle("kl-hidden", showVis === 0);
       syncPubShowcaseBorders();
@@ -7196,7 +7552,7 @@
         + '<span class="kl-mono kl-comp-year' + (newYear ? '' : ' is-repeat') + '">' + item.y + '</span>'
         + '<span class="kl-standing ' + (standingTone[item.tone] || "is-blue") + '">' + item.r + '</span>'
         + '<div class="kl-comp-main"><span class="kl-comp-title">' + item.title + '</span>'
-        + (item.team ? '<span class="kl-comp-team">· ' + item.team + '</span>' : '') + '</div>'
+        + (item.team ? '<span class="kl-comp-team">' + item.team + '</span>' : '') + '</div>'
         + '<span class="kl-comp-loc">' + item.loc + '</span></div>';
     }
     compListEl.innerHTML = html;
@@ -7226,7 +7582,7 @@
       var cat = this.getAttribute("data-cat");
       syncCompTabs(cat);
       if (typeof window.__klSetSecCollapsed === "function") window.__klSetSecCollapsed("competitions", false);
-      renderCompetitions(cat, Infinity);
+      renderCompetitions(cat, cat === "top" ? 5 : Infinity);
     });
   }
   if (compMoreWrap) {
@@ -7241,42 +7597,47 @@
         syncCompTabs("all");
         renderCompetitions("all", Infinity);
       } else if (act === "top" || act === "podium" || act === "compact") {
-        syncCompTabs("");
+        syncCompTabs("top");
         renderCompetitions("top", 5);
       }
     });
   }
-  syncCompTabs("");
+  syncCompTabs("top");
   renderCompetitions("top", 5);
 
   /* 18. LEADERSHIP, COMMUNITY, PROBLEM-SETTING & EXPERT ROLES LEDGER */
-  var GCC_SVG = '<svg class="kl-logo-img is-tile" width="16" height="16" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#402FFF"/><g fill="#E4FA48" transform="translate(8 17.81) scale(0.2628)"><path d="M86.5588 0H47.647C21.332 0 0 21.332 0 47.647C0 73.9621 21.332 95.2941 47.647 95.2941H86.5588V61.5441H47.647C39.9719 61.5441 33.75 55.3222 33.75 47.647C33.75 39.9719 39.9719 33.75 47.647 33.75H86.5588V0Z"/><path d="M96.0879 12.7061H135C161.315 12.7061 182.647 34.0381 182.647 60.3531C182.647 86.6682 161.315 108 135 108H96.0879V74.2502H135C142.675 74.2502 148.897 68.0282 148.897 60.3531C148.897 52.678 142.675 46.4561 135 46.4561H96.0879V12.7061Z"/></g></svg>';
-  function roleLogoHtml(key) {
+  function gccSvgHtml(sizeCls, px) {
+    return '<svg class="kl-logo-img is-tile ' + sizeCls + '" width="' + px + '" height="' + px + '" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#402FFF"/><g fill="#E4FA48" transform="translate(8 17.81) scale(0.2628)"><path d="M86.5588 0H47.647C21.332 0 0 21.332 0 47.647C0 73.9621 21.332 95.2941 47.647 95.2941H86.5588V61.5441H47.647C39.9719 61.5441 33.75 55.3222 33.75 47.647C33.75 39.9719 39.9719 33.75 47.647 33.75H86.5588V0Z"/><path d="M96.0879 12.7061H135C161.315 12.7061 182.647 34.0381 182.647 60.3531C182.647 86.6682 161.315 108 135 108H96.0879V74.2502H135C142.675 74.2502 148.897 68.0282 148.897 60.3531C148.897 52.678 142.675 46.4561 135 46.4561H96.0879V12.7061Z"/></g></svg>';
+  }
+  function roleLogoHtml(key, size) {
     if (!key) return "";
-    if (key === "gcc") return GCC_SVG;
+    var szCls = size === "lg" ? "is-lg" : "is-md";
+    var px = size === "lg" ? 26 : 20;
+    if (key === "gcc") return gccSvgHtml(szCls, px);
     var ref = document.querySelector('img[data-kl-logo="' + key + '"]');
     var src = ref ? ref.getAttribute("src") : ("/img/logos/" + key + ".png");
     var roundCls = (key === "nese" || key === "xdsec") ? " is-round" : "";
-    return '<span class="kl-logo-badge is-sm' + roundCls + '"><img src="' + src + '" alt="" width="14" height="14" /></span>';
+    return '<span class="kl-logo-badge ' + szCls + roundCls + '"><img src="' + src + '" alt="" width="' + px + '" height="' + px + '" /></span>';
   }
 
   var authoringRoles = [
-    { grp: "lead", y: "2026", r: "中国队队长", tone: "gold", logo: "gcc", title: "GCC World 2026 · China Team", note: "World #4", loc: "Dubai, UAE", top: true },
-    { grp: "lead", y: "2022 to Present", r: "现任队长", tone: "gold", logo: "r3kapig", title: "r3kapig", note: "CTFtime 2025 World #1", loc: "Global", top: true },
-    { grp: "lead", y: "2024 to Present", r: "轮值队长", tone: "teal", logo: "nese", title: "Never Stop Exploiting (NeSE)", note: "", loc: "China", top: true },
-    { grp: "lead", y: "2022 to 2023", r: "队长 & 密码负责人", tone: "blue", logo: "lteam", title: "L-team", note: "战队管理与密码组建设", loc: "Xi&#39;an, China" },
-    { grp: "lead", y: "2022 to 2023", r: "协会会长", tone: "blue", logo: "xdsec", title: "XDSEC 西电信息安全协会", note: "协会管理与建设", loc: "Xi&#39;an, China" },
+    { grp: "lead", y: "2026", r: "中国队队长", tone: "gold", logo: "gcc", title: "GCC World 2026 · China Team", note: "World #4", crestMeta: "World #4 · Dubai", loc: "Dubai, UAE", top: true },
+    { grp: "lead", y: "2022–Present", r: "现任队长", tone: "gold", logo: "r3kapig", title: "r3kapig", note: "CTFtime 2025 World #1", crestMeta: "2022–Present · CTFtime ’25 #1", loc: "Global", top: true },
+    { grp: "lead", y: "2024–Present", r: "轮值队长", tone: "teal", logo: "nese", title: "Never Stop Exploiting (NeSE)", note: "", crestMeta: "2024–Present · China", loc: "China", top: true },
+    { grp: "lead", y: "2022–2023", r: "队长 & 密码负责人", tone: "blue", logo: "lteam", title: "L-team", note: "战队管理与密码组建设", loc: "Xi&#39;an, China" },
+    { grp: "lead", y: "2022–2023", r: "协会会长", tone: "blue", logo: "xdsec", title: "XDSEC 西电信息安全协会", note: "协会管理与建设", loc: "Xi&#39;an, China" },
     { grp: "author", y: "2024", r: "决赛命题专家", tone: "gold", title: "第四届“网鼎杯”网络安全大赛", note: "", loc: "China", top: true },
-    { grp: "author", y: "2024 · 2025", r: "命题人", tone: "gold", title: "第八届、第九届“强网杯”全国网络安全挑战赛", note: "初赛 / 决赛", loc: "Zhengzhou, China", top: true },
+    { grp: "author", y: "2024–2025", r: "命题人", tone: "gold", title: "第八届、第九届“强网杯”全国网络安全挑战赛", note: "初赛 / 决赛", loc: "Zhengzhou, China", top: true },
     { grp: "author", y: "2024", r: "命题 & 裁判", tone: "teal", title: "XCTF 国际网络攻防联赛总决赛", note: "", loc: "Chengdu, China", top: true },
-    { grp: "author", y: "2024 to 2026", r: "密码负责人", tone: "blue", title: "r3CTF 2024, 2025 & 2026", note: "", loc: "Global", top: true },
-    { grp: "author", y: "2023 · 2025", r: "命题人", tone: "blue", title: "D^3CTF 2025 & AntCTF × D^3CTF 2023", note: "", loc: "China" },
+    { grp: "author", y: "2024–2026", r: "密码负责人", tone: "blue", title: "r3CTF 2024, 2025 & 2026", note: "", loc: "Global", top: true },
+    { grp: "author", y: "2023, 2025", r: "命题人", tone: "blue", title: "D^3CTF 2025 & AntCTF × D^3CTF 2023", note: "", loc: "China" },
     { grp: "author", y: "2022", r: "特邀命题人", tone: "teal", title: "NYU CSAW CTF 2022", note: "", loc: "New York, USA" },
-    { grp: "author", y: "2023 to 2025", r: "特邀命题人", tone: "blue", title: "VNCTF", note: "", loc: "China" },
-    { grp: "author", y: "2021 to 2023", r: "组织 & 主命题", tone: "blue", title: "西安电子科技大学 Mini-L CTF", note: "", loc: "Xi&#39;an, China" },
+    { grp: "author", y: "2023–2025", r: "特邀命题人", tone: "blue", title: "VNCTF", note: "", loc: "China" },
+    { grp: "author", y: "2021–2023", r: "组织 & 主命题", tone: "blue", title: "西安电子科技大学 Mini-L CTF", note: "", loc: "Xi&#39;an, China" },
     { grp: "author", y: "2021", r: "命题人", tone: "blue", title: "全国中学生网络安全竞赛", note: "", loc: "China" }
   ];
 
+  var leadCrestsEl = document.getElementById("lead-crests");
   var authEl = document.getElementById("authoring-list");
   var roleMoreWrap = document.getElementById("role-more-wrap");
   var roleCatState = "top";
@@ -7288,10 +7649,33 @@
     roleCatState = rcat;
     var aHtml = "", prevGrp = "", rowK = 0;
     var counts = { lead: 5, author: 9 };
+
+    if (leadCrestsEl) {
+      if (rcat === "top") {
+        var cHtml = "";
+        for (var ci = 0; ci < authoringRoles.length; ci++) {
+          var cr = authoringRoles[ci];
+          if (!cr.top || cr.grp !== "lead") continue;
+          cHtml += '<div class="kl-lead-crest kl-row-enter" data-tone="' + (cr.tone || "gold") + '" style="--row-d:' + (ci * 26) + 'ms">'
+            + '<div class="kl-lead-crest-emblem">' + roleLogoHtml(cr.logo, "lg") + '</div>'
+            + '<div class="kl-lead-crest-body">'
+            + '<span class="kl-lead-crest-role">' + cr.r + '</span>'
+            + '<h3 class="kl-lead-crest-title">' + cr.title + '</h3>'
+            + '<span class="kl-lead-crest-meta">' + (cr.crestMeta || cr.y) + '</span>'
+            + '</div></div>';
+        }
+        leadCrestsEl.innerHTML = cHtml;
+        leadCrestsEl.style.display = "";
+      } else {
+        leadCrestsEl.innerHTML = "";
+        leadCrestsEl.style.display = "none";
+      }
+    }
+
     for (var ai = 0; ai < authoringRoles.length; ai++) {
       var a = authoringRoles[ai];
       if (rcat === "top") {
-        if (!a.top) continue;
+        if (!a.top || (leadCrestsEl && a.grp === "lead")) continue;
       } else if (rcat !== "all" && a.grp !== rcat) {
         continue;
       }
@@ -7304,12 +7688,12 @@
           + '<span class="kl-role-group-meta"><span>' + (isOpen ? 'Hide ' : 'Show ') + counts[a.grp] + '</span>' + ROLE_CHEV + '</span></button>';
       }
       if (rcat === "all" && !roleGrpOpen[a.grp]) continue;
-      var lHtml = roleLogoHtml(a.logo);
+      var lHtml = roleLogoHtml(a.logo, "md");
       aHtml += '<div class="kl-auth-row kl-row-enter" style="--row-d:' + (Math.min(rowK, 10) * 18) + 'ms">'
         + '<span class="kl-mono kl-comp-year">' + a.y + '</span>'
         + '<span class="kl-standing ' + (standingTone[a.tone] || "is-blue") + '">' + a.r + '</span>'
         + '<div class="kl-comp-main"><span class="kl-comp-title-wrap">' + lHtml + '<span class="kl-comp-title">' + a.title + '</span></span>'
-        + (a.note ? '<span class="kl-comp-team">· ' + a.note + '</span>' : '') + '</div>'
+        + (a.note ? '<span class="kl-comp-team">' + a.note + '</span>' : '') + '</div>'
         + '<span class="kl-comp-loc">' + a.loc + '</span></div>';
       rowK++;
     }
@@ -7362,20 +7746,20 @@
         roleGrpOpen.author = true;
         renderAuthoring("all");
       } else {
-        syncRoleTabs("");
+        syncRoleTabs("top");
         renderAuthoring("top");
       }
     });
   }
-  syncRoleTabs("");
+  syncRoleTabs("top");
   renderAuthoring("top");
 
   /* 19. WRITEUPS & TECHNICAL ARCHIVE (clean root-relative paths for seamless browsing) */
   var posts = [
-    { d: "2025-03-19", tag: "RLWE Gadget · 0 Solves", title: "KalmarCTF 2025 · Laconic (0 solves)", url: "/laconic/", cat: "pqc", feat: true },
-    { d: "2025-01-14", tag: "SUCTF 1st Blood", title: "Timing Attacks in CTF (CSIDH & AES)", url: "/Recording%20of%20Timing%20Attack%20in%20CTF/", cat: "pqc", feat: true },
+    { d: "2025-03-19", tag: "RLWE Gadget · 0 Solves", title: "KalmarCTF 2025 · Laconic (0 solves)", url: "/laconic/", cat: "pqc", art: "/img/art/post-pqc.png", feat: true },
+    { d: "2025-01-14", tag: "SUCTF 1st Blood", title: "Timing Attacks in CTF (CSIDH & AES)", url: "/Recording%20of%20Timing%20Attack%20in%20CTF/", cat: "pqc", art: "/img/art/post-timing.png", feat: true },
     { d: "2025-01-01", tag: "Annual Review", title: "2024 Summary", url: "/2024Summary/", cat: "annual", feat: false },
-    { d: "2024-11-24", tag: "Legendre PRF · BKZ HNP", title: "SECCON 2024 · seqr (5 solves)", url: "/SECCON2024_seqr_wp/", cat: "pqc", feat: true },
+    { d: "2024-11-24", tag: "Legendre PRF · BKZ HNP", title: "SECCON 2024 · seqr (5 solves)", url: "/SECCON2024_seqr_wp/", cat: "pqc", art: "/img/art/post-seqr.png", feat: true },
     { d: "2024-01-02", tag: "Annual Review", title: "2023 年度总结", url: "/2023summary/", cat: "annual", feat: false },
     { d: "2023-09-25", tag: "Frobenius Automorphism", title: "vsCTF 2023 · FlagHash (4 solves)", url: "/vsctf2023FlagHash/", cat: "pqc", feat: false },
     { d: "2023-09-11", tag: "Lattice & Algebraic", title: "HITCON CTF 2023 · Crypto Writeups", url: "/HITCON2023Crypto/", cat: "pqc", feat: false },
@@ -7409,7 +7793,7 @@
       if (pcat === "featured" && !p.feat) continue;
       if (pcat === "pqc" && p.cat !== "pqc") continue;
       if (pcat === "annual" && p.cat !== "annual") continue;
-      var artSrc = p.cat === "pqc" ? "/img/art/post-pqc.png" : (p.cat === "annual" ? "/img/art/post-annual.png" : "/img/art/post-ctf.png");
+      var artSrc = p.art || (p.cat === "pqc" ? "/img/art/post-pqc.png" : (p.cat === "annual" ? "/img/art/post-annual.png" : "/img/art/post-ctf.png"));
       var tagCls = p.cat === "annual" ? "kl-tag-gold" : (p.cat === "pqc" ? "kl-tag-teal" : "kl-tag-blue");
       html += '<a href="' + p.url + '" class="kl-post-card kl-row-enter" data-pcat-tone="' + p.cat + '" style="--row-d:' + (Math.min(visK, 10) * 20) + 'ms">'
         + '<div class="kl-post-art" aria-hidden="true">'
@@ -7455,7 +7839,10 @@
   /* Sync liquid pills on load, resize, and clicks */
   syncAllLiquidPills(true);
   window.addEventListener("load", function () { syncAllLiquidPills(true); });
-  window.addEventListener("resize", function () { syncAllLiquidPills(true); });
+  window.addEventListener("resize", function () {
+    syncAllLiquidPills(true);
+    paintOpenCanvasesNow();
+  });
   document.addEventListener("click", function (ev) {
     var seg = ev.target && ev.target.closest && ev.target.closest(".kl-seg-group, .kl-plate-tabs");
     if (seg) requestAnimationFrame(function () { syncLiquidGroup(seg, false); });
@@ -7463,6 +7850,7 @@
 
   var scrollBeam = document.getElementById("kl-scroll-beam");
   window.addEventListener("scroll", function () {
+    wakeVisibleCanvases();
     if (!scrollBeam) return;
     var doc = document.documentElement, max = doc.scrollHeight - doc.clientHeight;
     scrollBeam.style.width = clamp(max > 0 ? (window.scrollY / max) * 100 : 0, 0, 100).toFixed(1) + "%";
@@ -7555,6 +7943,71 @@
     });
   })();
 
+  /* Seamless 60fps Damped Venue & Championship Prestige Reel (#hero-prestige-reel) */
+  (function initPrestigeReel() {
+    var reel = document.getElementById("hero-prestige-reel");
+    if (!reel) return;
+    var mover = reel.querySelector(".kl-reel-mover");
+    var tracks = reel.querySelectorAll(".kl-reel-track");
+    if (!mover || tracks.length < 2) return;
+    var reduceMq = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduceMq && reduceMq.matches) return;
+
+    var trackW = 0;
+    var offset = 0;
+    var baseSpeed = 34; /* px/sec calm museum glide */
+    var curSpeed = baseSpeed;
+    var paused = false;
+    var focusPaused = false;
+    var lastT = -1;
+
+    function measureTrack() {
+      var w = tracks[0].getBoundingClientRect().width;
+      if (w > 0) {
+        trackW = w;
+        if (offset >= trackW) offset = offset % trackW;
+      }
+    }
+    measureTrack();
+    window.addEventListener("load", measureTrack);
+    window.addEventListener("resize", measureTrack);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(measureTrack).catch(function () {});
+    }
+    if ("ResizeObserver" in window) {
+      var ro = new ResizeObserver(measureTrack);
+      ro.observe(tracks[0]);
+    }
+
+    reel.addEventListener("pointerenter", function () { paused = true; });
+    reel.addEventListener("pointerleave", function () { paused = false; });
+    reel.addEventListener("focusin", function () { focusPaused = true; });
+    reel.addEventListener("focusout", function () { focusPaused = false; });
+
+    function stepReel(ts) {
+      if (reduceMq && reduceMq.matches) {
+        mover.style.transform = "";
+        return;
+      }
+      var tSec = ts * 0.001;
+      if (lastT < 0) lastT = tSec - 1 / 60;
+      var dt = clamp(tSec - lastT, 0.001, 0.05);
+      lastT = tSec;
+
+      var targetSpeed = (paused || focusPaused) ? 0 : baseSpeed;
+      curSpeed += (targetSpeed - curSpeed) * (1 - Math.exp(-5.6 * dt));
+
+      if (trackW <= 0) measureTrack();
+      if (trackW > 0 && curSpeed > 0.05) {
+        offset += curSpeed * dt;
+        if (offset >= trackW) offset -= trackW;
+        mover.style.transform = "translate3d(" + (-offset).toFixed(2) + "px, 0, 0)";
+      }
+      requestAnimationFrame(stepReel);
+    }
+    requestAnimationFrame(stepReel);
+  })();
+
   /* Cursor-tracked museum glass sheen across exhibition cards */
   document.addEventListener("pointermove", function (ev) {
     var card = ev.target && ev.target.closest && ev.target.closest(".kl-ed-card, .kl-bento-hero, .kl-bento-half, .kl-post-card, .kl-curiosity-banner");
@@ -7635,11 +8088,13 @@
   document.body.appendChild(cmdBackdrop);
 
   function jumpToSel(sel) {
-    if (typeof window.__klEnsureVisible === "function") window.__klEnsureVisible(sel);
     var el = document.querySelector(sel);
+    var bare = sel && sel.charAt(0) === "#" ? sel.slice(1) : sel;
+    var deltaH = (el && pubAccIds.indexOf(bare) !== -1) ? measureClosingHeightAbove(el) : 0;
+    if (typeof window.__klEnsureVisible === "function") window.__klEnsureVisible(sel);
     if (!el) return;
     requestAnimationFrame(function () {
-      var y = el.getBoundingClientRect().top + window.scrollY - 76;
+      var y = el.getBoundingClientRect().top + window.scrollY - deltaH - 76;
       window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
     });
   }
@@ -7675,6 +8130,12 @@
         document.body.setAttribute("data-current-color-scheme", cur);
       }
     } },
+    { label: "AI × Crypto & Post-Training", meta: "Section 01", run: function () { jumpToSel("#ai-crypto"); } },
+    { label: "Tech Report · Practical Cryptanalysis (MiniMax)", meta: "English", run: function () { jumpToSel("#tech-report-colm"); } },
+    { label: "Tech Report · MiniMax-M4", meta: "arXiv:2612.11484", run: function () { jumpToSel("#tech-report-m4"); } },
+    { label: "Competitions (32 Records)", meta: "Section 02", run: function () { jumpToSel("#competitions"); } },
+    { label: "Expert Roles", meta: "Section 03", run: function () { jumpToSel("#problem-setting"); } },
+    { label: "Publications (12 Papers)", meta: "Section 04", run: function () { jumpToSel("#publications"); } },
     { label: "01 · Fig. 1 · TII McEliece Key Recovery", meta: "43,400× · 94 Keys", run: function () { jumpToSel("#pub-tii"); } },
     { label: "01 · TII McEliece · Jump to TII-250 (Route A 1st)", meta: "6.59×", run: function () {
       jumpToSel("#pub-tii");
@@ -7702,10 +8163,6 @@
     { label: "10 · Tokareva Bent Sum Counterexample", meta: "Lean 4 · MathWorld", run: function () { jumpToSel("#pub-04"); } },
     { label: "11 · Ongoing Work on Lattice Cryptanalysis (LWE)", meta: "1st Author", run: function () { jumpToSel("#pub-03"); } },
     { label: "12 · RSA 算法分析进展", meta: "第一作者 · 综述", run: function () { jumpToSel("#pub-08"); } },
-    { label: "Tech Report · Practical Cryptanalysis (MiniMax)", meta: "English", run: function () { jumpToSel("#tech-report-colm"); } },
-    { label: "Tech Report · MiniMax-M4", meta: "arXiv:2612.11484", run: function () { jumpToSel("#tech-report-m4"); } },
-    { label: "Competitions (32 Records)", meta: "Section 03", run: function () { jumpToSel("#competitions"); } },
-    { label: "Expert Roles", meta: "Section 04", run: function () { jumpToSel("#problem-setting"); } },
     { label: "Writeups", meta: "Section 05", run: function () { jumpToSel("#posts"); } },
     { label: "Copy Email: deebato511@gmail.com", meta: "Contact", run: function () {
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -7837,7 +8294,7 @@
     for (var ri = 0; ri < revTargets.length; ri++) {
       var rect = revTargets[ri].getBoundingClientRect();
       revTargets[ri].classList.add("kl-reveal");
-      if (rect.top < window.innerHeight * 1.05) {
+      if (rect.top < Math.max(window.innerHeight * 1.35, 1300) || revTargets[ri].id === "pub-showcase") {
         revTargets[ri].classList.add("is-in");
       } else {
         revObs.observe(revTargets[ri]);

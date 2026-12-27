@@ -2,10 +2,14 @@
    SOMETHING · CRYPTOGRAPHIC CURIOSITIES LAB (Archival Vellum / Mineral Slate)
    ========================================================================== */
 
+.container:has(.sc-wrap) {
+  max-width: 1080px;
+}
+
 .sc-wrap {
-  max-width: 1040px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 26px 22px 72px;
+  padding: 26px 0 72px;
 }
 
 .sc-hero {
@@ -171,6 +175,12 @@
   background: var(--kl-vitrine-bar);
 }
 
+@media (min-width: 900px) {
+  .sc-card-head {
+    flex-wrap: nowrap;
+  }
+}
+
 .sc-card-title-group {
   display: flex;
   flex-direction: column;
@@ -203,6 +213,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  flex-shrink: 0;
   padding: 4px 11px;
   border-radius: 999px;
   border: 1px solid var(--kl-rule-mid);
@@ -264,7 +275,34 @@
   height: 100%;
   object-fit: contain;
   display: block;
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+}
+
+@media (prefers-color-scheme: dark) {
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .sc-art-frame {
+    background: radial-gradient(ellipse 84% 80% at 50% 50%, rgba(236, 239, 244, 0.065) 0%, var(--kl-fig-bg) 100%);
+  }
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .sc-art-frame img {
+    filter: brightness(1.16) contrast(1.06) saturate(1.05);
+  }
+  body[data-color-scheme="auto"]:not([data-current-color-scheme="light"]) .sc-hero-emblem img {
+    filter: brightness(1.16) contrast(1.06) saturate(1.05) drop-shadow(0 6px 18px rgba(0, 0, 0, 0.36));
+  }
+}
+
+body[data-color-scheme="dark"] .sc-art-frame,
+body[data-current-color-scheme="dark"] .sc-art-frame {
+  background: radial-gradient(ellipse 84% 80% at 50% 50%, rgba(236, 239, 244, 0.065) 0%, var(--kl-fig-bg) 100%);
+}
+
+body[data-color-scheme="dark"] .sc-art-frame img,
+body[data-current-color-scheme="dark"] .sc-art-frame img {
+  filter: brightness(1.16) contrast(1.06) saturate(1.05);
+}
+
+body[data-color-scheme="dark"] .sc-hero-emblem img,
+body[data-current-color-scheme="dark"] .sc-hero-emblem img {
+  filter: brightness(1.16) contrast(1.06) saturate(1.05) drop-shadow(0 6px 18px rgba(0, 0, 0, 0.36));
 }
 
 .sc-card:hover .sc-art-frame,
@@ -452,6 +490,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: 12.5px;
   color: var(--kl-fg-soft);
   font-weight: 540;
@@ -462,6 +501,8 @@
   font-size: 12.5px;
   font-weight: 600;
   color: var(--kl-accent);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .sc-range {
@@ -501,7 +542,7 @@
 
 @media (max-width: 720px) {
   .sc-wrap {
-    padding: 16px 14px 52px;
+    padding: 16px 0 52px;
   }
   .sc-card-head,
   .sc-card-body {
