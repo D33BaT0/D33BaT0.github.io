@@ -1,6 +1,55 @@
+@font-face {
+  font-family: "KL Newsreader";
+  src: url("/fonts/newsreader-latin-opsz-normal.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 200 800;
+}
+@font-face {
+  font-family: "KL Inter";
+  src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  font-display: swap;
+  font-weight: 100 900;
+}
+
+@font-face {
+  font-family: "KL Inter Local";
+  src: local("Inter Variable"), local("Inter");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "KL Garamond Local";
+  src: local("EB Garamond 12 Regular"), local("EB Garamond");
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "KL Garamond Local";
+  src: local("EB Garamond 12 Italic"), local("EB Garamond Italic");
+  font-weight: 400 500;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "KL Garamond Local";
+  src: local("EB Garamond 12 Bold");
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --kl-font-serif: "Newsreader", "KL Garamond Local", "Iowan Old Style", "Palatino Linotype", Palatino, "Bitstream Charter", "STIX", Georgia, "Songti SC", "Hiragino Mincho ProN", "Noto Serif SC", "Noto Serif CJK SC", serif;
-  --kl-font-sans: "Inter", "KL Inter Local", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
+  --kl-width: 1080px;
+  --kl-gutter: clamp(16px, 4vw, 48px);
+  --kl-header: 60px;
+  --blur: saturate(140%) blur(12px);
+  --kl-font-serif: "KL Newsreader", "Newsreader", "KL Garamond Local", "Iowan Old Style", "Palatino Linotype", Palatino, "Bitstream Charter", "STIX", Georgia, "Songti SC", "Hiragino Mincho ProN", "Noto Serif SC", "Noto Serif CJK SC", serif;
+  --kl-font-sans: "KL Inter", "Inter", "KL Inter Local", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
   --kl-font-mono: "JetBrains Mono", "SF Mono", ui-monospace, "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", "Noto Sans Mono CJK SC", monospace;
 }
 
@@ -51,7 +100,6 @@ body[data-current-color-scheme="light"] {
   --card-border: var(--kl-rule-mid);
 
   --link: var(--kl-accent);
-  --blur: saturate(140%) blur(12px);
 
   --blue: var(--kl-accent);
   --white-txt-on-blue-bg: #ffffff;

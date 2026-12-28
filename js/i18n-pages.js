@@ -9,26 +9,25 @@
 
   var ZH_TEXT = {
     /* Hero */
-    "hero.focus.1": "公钥密码分析",
-    "hero.focus.2": "格密码",
-    "hero.focus.3": "AI × Crypto",
-    "hero.focus.4": "模型后训练",
+    "profile.topic.analysis": "密码分析",
+    "profile.topic.fhe": "格全同态加密",
+    "profile.topic.ai": "AI × 密码学",
+    "profile.topic.author": "赛事命题",
+    "profile.papers": "学术论文",
+    "profile.posts": "精选文章",
+    "profile.crystal.name": "A₃* · Voronoi 胞腔",
+    "profile.photo": "查看照片",
+    "profile.pause": "暂停动画",
+    "profile.play": "播放动画",
     "hero.edu.phd.role": "博士在读",
     "hero.edu.beng.role": "工学学士",
     "hero.edu.beng.school": "西安电子科技大学",
-    "hero.aff.mm.hl": "实习",
-    "hero.aff.r3.role": "r3kapig 队长",
-    "hero.aff.r3.hl": "CTFtime '25 全球第 1",
-    "hero.aff.gcc.role": "GCC 中国队队长",
-    "hero.aff.gcc.hl": "全球第 4",
-    "hero.link.challenges": "自命赛题库 ↗",
-    "hero.portrait.loc": "迪拜 · GCC '26",
-    "hero.portrait.voronoi": "Voronoi 对偶格",
-    "hero.portrait.xray": "晶格透视",
+    "hero.link.challenges": "自命赛题库",
+    "hero.portrait.loc": "迪拜 · 2026",
+    "hero.portrait.xray": "查看晶体",
 
     /* Hero Prestige Reel */
     "reel.ctftime.rank": "世界第一",
-    "reel.gcc.rank": "全球第四",
     "reel.dc32.rank": "全球第四",
     "reel.champ": "冠军",
     "reel.dc31.rank": "全球第七",
@@ -45,14 +44,9 @@
     "s1.title": "AI × 密码学与模型后训练",
     "s1.summary": "实习 · 强化学习后训练、验证器构建与密码分析能力提升 · 2 篇技术报告",
     "s1.cta": "展开报告",
-    "s1.c1.idx": "01 · 强化学习后训练与验证器",
-    "s1.c2.idx": "02 · 密码分析模型能力建设",
     "s1.tr.head": "技术报告",
-    "s1.tr.count": "2 篇报告",
-    "s1.tr1.venue": "MiniMax 技术报告 ↗",
-    "s1.tr1.desc": "面向 TII-McEliece、COLM₀ 与布尔函数猜想的自动化代数密码分析。",
+    "s1.tr1.venue": "MiniMax 技术报告",
     "s1.tr2.blog": "英文博客 ↗",
-    "s1.tr2.desc": "算力受限下的模型智能扩展：覆盖后训练、强化学习验证与推理能力提升。",
 
     /* Section 02: Competitions */
     "s2.idx": "02 · 竞赛战绩",
@@ -62,34 +56,21 @@
     "s2.tab.all": "全部 (32)",
     "s2.tab.crypto": "密码与数学 (6)",
     "s2.tab.ctf": "CTF (26)",
-    "s2.summary": "CTFtime '25 全球第 1 · GCC 全球第 4 · DEF CON 第 4 / 第 7 · 32 项竞赛记录",
+    "s2.summary": "CTFtime 2025 年度世界第一 · 中国战队首次登顶",
     "s2.cta": "展开战绩",
-    "s2.pod1.kicker": "年度世界排名 · 2025",
-    "s2.pod1.num": "全球第 1",
-    "s2.pod1.sub": "r3kapig · 队长",
-    "s2.pod2.kicker": "国家代表队 · 2026",
-    "s2.pod2.num": "全球第 4",
-    "s2.pod2.title": "GCC World 2026 全球总决赛",
-    "s2.pod2.sub": "中国队队长 · 迪拜",
-    "s2.pod3.kicker": "拉斯维加斯总决赛",
-    "s2.pod3.num": "全球第 4 & 第 7",
-    "s2.pod3.sub": "r3kapig · 美国拉斯维加斯",
-    "s2.pod4.kicker": "赛事冠军",
-    "s2.pod4.num": "9 次夺冠",
-    "s2.pod4.sub": "京麒 · RCTF · CISCN",
     "s2.col.year": "年份",
     "s2.col.standing": "名次",
     "s2.col.comp": "赛事与战队",
     "s2.col.loc": "地点",
 
     /* Section 03: Expert Roles */
-    "s3.idx": "03 · 领队职务与学术服务",
+    "s3.idx": "03 · CTF 社区",
     "s3.title": "职务与命题",
     "s3.tab.top": "核心 (7)",
     "s3.tab.all": "全部 (14)",
     "s3.tab.lead": "领队职务 (5)",
     "s3.tab.author": "命题与裁判 (9)",
-    "s3.chals": "自命赛题库 ↗",
+    "s3.chals": "自命赛题库",
     "s3.cta": "展开全部 14 项",
     "s3.col.period": "时间",
     "s3.col.role": "角色",
@@ -128,7 +109,7 @@
 
     /* Section 05: Playground & Writeups */
     "s5.idx": "05 · 交互实验与文章归档",
-    "s5.title": "实验场与精选文章",
+    "s5.title": "精选文章与实验室",
     "s5.tab.feat": "精选 (3)",
     "s5.tab.pqc": "格与后量子",
     "s5.tab.annual": "年度总结",
@@ -206,11 +187,12 @@
   };
 
   var ZH_HTML = {
-    "hero.edu.phd.text": "<strong>中科院信工所</strong>（网安防御全重）&amp; <strong>中国科学院大学</strong> <span class=\"kl-cred-note\">（国科大三好学生）</span>",
-    "s1.c1.desc": "参与 <strong>MiniMax-M4 与 MIM</strong> 模型后训练——构建可验证的密码学环境与确定性强化学习验证器。",
-    "s1.c2.desc": "主导<strong>前沿模型密码分析能力建设</strong>——通过强化学习提升模型的代数推理与实际破译求解能力。",
-    "s1.echo": "相关成果入选 <strong>Henry Yuen</strong> 的 <a href=\"https://www.ias.edu/video/quantum-cryptography-ai-age\" target=\"_blank\" rel=\"noopener\"><em>普林斯顿高等研究院（IAS）专题报告</em> ↗</a>，并获 <strong>Steve Weis</strong>（Anthropic）、<strong>Matthew Green</strong> 与 <strong>Anthony Leverrier</strong> 分享讨论。",
-    "s3.summary": "<strong>r3kapig 与 GCC 中国队队长</strong> · 决赛命题专家：网鼎杯 · 强网杯 · XCTF · r3CTF · NYU CSAW（共 14 项）",
+    "hero.edu.phd.text": "<strong>中科院信工所</strong> 与 <strong>中国科学院大学</strong> <span class=\"kl-cred-note\">（国科大三好学生）</span>",
+    "profile.bio": "我主要做<strong>公钥密码分析</strong>和<strong>格密码</strong>研究。平时碰到有意思的点子，我喜欢拿来出 CTF 题。反过来，有些研究灵感也来自以前打比赛时做过的题。",
+    "profile.notes": "2025 年，我担任队长的 <a href=\"https://r3kapig.com/\" target=\"_blank\" rel=\"noopener\">r3kapig</a> 拿下了 <a href=\"https://ctftime.org/stats/2025\" target=\"_blank\" rel=\"noopener\">CTFtime 年度世界第一</a>，这是中国战队第一次登顶。现在很少打比赛了，倒是没少给 AI 出题。",
+    "profile.work": "在 MiniMax，我负责用强化学习提升 <strong>MIM 和 MiniMax-M4</strong> 的密码分析能力。这份工作和给 CTF 出题有点像。我既要设计训练任务，也要写验证器，判断模型给出的答案对不对。",
+    "s1.echo": "<strong>Henry Yuen</strong> 在<a href=\"https://www.ias.edu/video/quantum-cryptography-ai-age\" target=\"_blank\" rel=\"noopener\">普林斯顿高等研究院（IAS）的讲座</a>中提到了我们的工作<a href=\"https://www.youtube.com/watch?v=tpTp2WVhgJU&amp;t=558s\" target=\"_blank\" rel=\"noopener\">（9:18）↗</a>。<strong>Steve Weis</strong>（Anthropic）、<strong>Matthew Green</strong> 和 <strong>Anthony Leverrier</strong> 也讨论过这项工作。",
+    "s3.summary": "<strong>r3kapig 队长</strong> · 为网鼎杯、强网杯、XCTF、r3CTF 和 NYU CSAW 等赛事命题",
 
     /* Publication summaries & interactive drawer intros */
     "s4.p1.sum": "线性提升直解 <strong class=\"kl-hl-gold\">94 个 Track-2 Goppa 私钥</strong>（55 个首破），最高提速 <strong class=\"kl-hl-teal\">43,400×</strong>。",
@@ -252,7 +234,7 @@
 
   var ZH_ATTR = {
     "sr.placeholder": "输入关键词搜索文章、标签或正文...",
-    "hero.portrait.xray.title": "切换 3D Voronoi 晶格透视（或直接点击头像）"
+    "hero.portrait.xray.title": "点击切换照片和晶体，拖动可旋转晶体"
   };
 
   var PAGE_TITLES = {

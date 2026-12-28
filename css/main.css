@@ -1,14 +1,14 @@
 body {
   transition: background-color 0.22s ease, color 0.22s ease;
   margin: 0;
-  margin-top: 56px;
+  margin-top: var(--kl-header, 60px);
   color: var(--kl-fg);
   background-color: var(--kl-bg);
   font-family: var(--kl-font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   position: relative;
-  min-height: calc(100vh - 56px);
+  min-height: calc(100vh - var(--kl-header, 60px));
 }
 
 /* Archival ambient color wash & subtle paper grain (matches About Me) */
@@ -69,4 +69,15 @@ a:active {
 
 .theme-command {
   display: none;
+}
+
+.kl-reading-beam {
+  position: fixed;
+  inset: var(--kl-header, 60px) 0 auto;
+  height: 2px;
+  z-index: 1001;
+  background: linear-gradient(90deg, var(--kl-accent), var(--kl-teal));
+  pointer-events: none;
+  transform-origin: left;
+  transform: scaleX(0);
 }

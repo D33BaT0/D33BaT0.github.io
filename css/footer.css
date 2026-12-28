@@ -16,9 +16,9 @@ footer {
 }
 
 footer > .inner {
-  max-width: 1080px;
+  max-width: var(--kl-width, 1080px);
   margin: auto;
-  padding: 26px 16px 28px;
+  padding: 26px var(--kl-gutter, clamp(16px, 4vw, 48px)) 28px;
 }
 
 footer a,
@@ -228,7 +228,7 @@ footer .color-scheme-toggle label input:focus-visible + span {
 
 @media screen and (max-width: 640px) {
   footer > .inner {
-    padding: 22px 16px 24px;
+    padding-block: 22px 24px;
   }
   footer .footer-row {
     grid-template-columns: 1fr;

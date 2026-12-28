@@ -109,6 +109,8 @@
                 var key = normHrefPath(a.getAttribute("href"));
                 a.textContent = (isZh && NAV_ZH[key]) ? NAV_ZH[key] : a.__klEnText;
             });
+            var menuBtn = navEl.querySelector(".kl-nav-menu");
+            if (menuBtn) menuBtn.setAttribute("aria-label", isZh ? "菜单" : "Menu");
             var searchIcon = navEl.querySelector(".nav-item-search");
             if (searchIcon) searchIcon.setAttribute("aria-label", isZh ? "搜索" : "Search");
         }
@@ -296,9 +298,6 @@
             if (typeof window.__klSyncLiquidPills === "function") {
                 requestAnimationFrame(() => window.__klSyncLiquidPills(false));
             }
-            if (typeof window.__klMeasureReel === "function") {
-                requestAnimationFrame(() => window.__klMeasureReel());
-            }
             return norm;
         },
         toggle() {
@@ -350,32 +349,37 @@
        2. MOBILE NAVIGATION & ACTIVE ROUTE HIGHLIGHTING
        --------------------------------------------------------------------- */
     if (navEl) {
-        navEl.addEventListener("click", (e) => {
-            if (e.target.closest && e.target.closest(".kl-nav-tools")) return;
-            if (window.innerWidth <= 600) {
-                var itemsEl = navEl.querySelector(".nav-items");
-                if (navEl.classList.contains("open")) {
-                    navEl.style.height = "";
-                } else if (itemsEl) {
-                    navEl.style.height = (48 + itemsEl.clientHeight) + "px";
-                }
-                navEl.classList.toggle("open");
-            } else if (navEl.classList.contains("open")) {
-                navEl.style.height = "";
-                navEl.classList.remove("open");
-            }
-        });
+        const links = navEl.querySelector(".nav-items");
+        const menu = document.createElement("button");
+        menu.type = "button";
+        menu.className = "kl-nav-menu";
+        links.id = "site-links";
+        menu.setAttribute("aria-controls", links.id);
+        navEl.querySelector(".nav-arrow").replaceWith(menu);
 
-        window.addEventListener("resize", () => {
-            var itemsEl = navEl.querySelector(".nav-items");
-            if (navEl.classList.contains("open") && itemsEl) {
-                navEl.style.height = (48 + itemsEl.clientHeight) + "px";
-            }
-            if (window.innerWidth > 600 && navEl.classList.contains("open")) {
-                navEl.style.height = "";
-                navEl.classList.remove("open");
+        function setMenu(open) {
+            navEl.classList.toggle("open", open);
+            menu.setAttribute("aria-expanded", String(open));
+        }
+        setMenu(false);
+        menu.addEventListener("click", () => {
+            const open = !navEl.classList.contains("open");
+            setMenu(open);
+            if (open) links.querySelector("a").focus({ preventScroll: true });
+        });
+        navEl.addEventListener("keydown", event => {
+            if (event.key === "Escape" && navEl.classList.contains("open")) {
+                setMenu(false);
+                menu.focus();
             }
         });
+        document.addEventListener("click", event => {
+            if (!navEl.contains(event.target) || event.target.closest("a")) setMenu(false);
+        });
+        navEl.addEventListener("focusout", event => {
+            if (event.relatedTarget && !navEl.contains(event.relatedTarget)) setMenu(false);
+        });
+        matchMedia("(max-width: 940px)").addEventListener("change", () => setMenu(false));
 
         var curPath = (window.location.pathname || "/").replace(/\/index\.html$/, "/");
         var navLinks = navEl.querySelectorAll(".nav-items > a.nav-item:not(.nav-item-icon)");
@@ -385,6 +389,7 @@
             var norm = href.replace(/\/+$/, "");
             if (norm && (curPath === norm || curPath.indexOf(norm + "/") === 0)) {
                 a.classList.add("is-current");
+                a.setAttribute("aria-current", "page");
             }
         });
     }
@@ -504,7 +509,7 @@
             toolsWrap.appendChild(navLangBtn);
             toolsWrap.appendChild(navCmdBtn);
             toolsWrap.appendChild(navThemeBtn);
-            navItems.appendChild(toolsWrap);
+            navItems.after(toolsWrap);
             syncNavThemeIcon();
         }
     }
@@ -657,7 +662,7 @@
         var topBtn = ev.target && ev.target.closest && ev.target.closest("[data-scroll-top]");
         if (topBtn) {
             ev.preventDefault();
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
         }
     });
 
@@ -677,20 +682,24 @@
        --------------------------------------------------------------------- */
     const postEl = document.querySelector("article.post");
     const content = postEl ? postEl.querySelector(".content") : null;
-    if (!postEl || !content) return;
-
-    /* 5A. Top Reading Progress Beam */
-    if (!document.getElementById("kl-scroll-beam")) {
-        var beam = document.createElement("div");
+    // Keep the progress bar aligned with the shared header, including after
+    // a reader expands or filters a section without scrolling.
+    if (content || bodyEl.classList.contains("profile")) {
+        const beam = document.createElement("div");
         beam.className = "kl-reading-beam";
-        document.body.appendChild(beam);
-        window.addEventListener("scroll", () => {
-            var doc = document.documentElement;
-            var max = doc.scrollHeight - doc.clientHeight;
-            var pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
-            beam.style.width = pct.toFixed(1) + "%";
-        }, { passive: true });
+        beam.setAttribute("aria-hidden", "true");
+        bodyEl.appendChild(beam);
+        function updateProgress() {
+            const doc = document.documentElement;
+            const range = doc.scrollHeight - doc.clientHeight;
+            const progress = range > 0 ? Math.max(0, Math.min(1, window.scrollY / range)) : 0;
+            beam.style.transform = "scaleX(" + progress + ")";
+        }
+        window.addEventListener("scroll", updateProgress, { passive: true });
+        window.addEventListener("resize", updateProgress);
+        new ResizeObserver(updateProgress).observe(bodyEl);
     }
+    if (!postEl || !content) return;
 
     /* 5B. Reading Time & Math Formula Count Badge (skip link-directory pages) */
     var isDirectoryPage = !!content.querySelector(".card-grid");

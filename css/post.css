@@ -384,6 +384,7 @@ body[data-current-color-scheme="dark"] .tags .icon {
   letter-spacing: -0.018em;
   color: var(--kl-fg);
   line-height: 1.25;
+  scroll-margin-top: calc(var(--kl-header, 60px) + 20px);
   margin-top: 1.8em;
   margin-bottom: 0.6em;
 }
@@ -512,19 +513,6 @@ body[data-current-color-scheme="dark"] .tags .icon {
   font-size: 17px;
   font-weight: 500;
   color: var(--kl-fg);
-}
-
-/* Reading Progress Beam & Post Metadata Pill */
-.kl-reading-beam {
-  position: fixed;
-  top: 48px;
-  left: 0;
-  height: 2px;
-  width: 0%;
-  z-index: 999;
-  background: linear-gradient(90deg, var(--kl-accent), var(--kl-teal));
-  pointer-events: none;
-  transition: width 0.08s linear;
 }
 
 .kl-post-meta-row {
