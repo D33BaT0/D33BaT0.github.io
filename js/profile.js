@@ -9,7 +9,7 @@
   const reel = hero.querySelector(".kl-prestige-reel");
   const track = reel.querySelector(".kl-reel-track");
   let playing = !motion.matches;
-  let visible = true;
+  let portraitVisible = true, reelVisible = true;
 
   // Static contour lines extend the horizon of the photo into the margin.
   const lines = hero.querySelector(".profile-waves");
@@ -54,7 +54,7 @@
     if (!slide) return;
     const hover = canHover.matches && viewport.matches(":hover");
     const keyboardFocus = viewport.querySelector(":focus-visible");
-    if (playing && visible && !document.hidden && !swipe && !resumeTimer && !hover && !keyboardFocus) {
+    if (playing && reelVisible && !document.hidden && !swipe && !resumeTimer && !hover && !keyboardFocus) {
       slide.play();
     } else slide.pause();
   }
@@ -259,7 +259,7 @@
   }
 
   function requestDraw() {
-    if (!frame && visible && !document.hidden) frame = requestAnimationFrame(animate);
+    if (!frame && portraitVisible && !document.hidden) frame = requestAnimationFrame(animate);
   }
   function animate(now) {
     frame = 0;
@@ -307,15 +307,21 @@
   function syncVisibility() {
     previous = 0;
     syncReel();
-    if (!visible || document.hidden) {
+    if (!portraitVisible || document.hidden) {
       cancelAnimationFrame(frame);
       frame = 0;
     } else requestDraw();
   }
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+  // On a narrow screen the photo may be far above the visible highlights.
+  const visibility = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.target === canvas) portraitVisible = entry.isIntersecting;
+      if (entry.target === reel) reelVisible = entry.isIntersecting;
+    }
     syncVisibility();
-  }).observe(hero);
+  });
+  visibility.observe(canvas);
+  visibility.observe(reel);
   document.addEventListener("visibilitychange", syncVisibility);
   new MutationObserver(readPalette).observe(document.body, {attributes:true, attributeFilter:["data-current-color-scheme"]});
   new ResizeObserver(([entry]) => {

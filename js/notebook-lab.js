@@ -65,9 +65,10 @@
   /* -----------------------------------------------------------------------
      2. TYPOGRAPHIC, EASING & GEOMETRIC CANVAS HELPERS
      ----------------------------------------------------------------------- */
-  var SANS = '"Inter", "KL Inter Local", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans CJK SC", sans-serif';
-  var SERIF = '"Newsreader", "KL Garamond Local", "STIX", Georgia, serif';
-  var MONO = '"JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace';
+  var fonts = getComputedStyle(document.documentElement);
+  var SANS = fonts.getPropertyValue("--kl-font-sans").trim() || "sans-serif";
+  var SERIF = fonts.getPropertyValue("--kl-font-serif").trim() || "serif";
+  var MONO = fonts.getPropertyValue("--kl-font-mono").trim() || "monospace";
 
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -85,14 +86,21 @@
 
   /* Frame-rate-independent dt (120Hz ProMotion & 60Hz invariant) */
   var frameDt = 1 / 60;
-  var lastTickNow = -1;
+  var snapMotion = false;
+  var figText = tr;
 
   function dampVal(cur, target, lambda) {
+    if (snapMotion) return target;
     return cur + (target - cur) * (1 - Math.exp(-(lambda || 8) * frameDt));
   }
 
   /* Exact analytical critically-damped spring: zero overshoot, dt-invariant */
   function critSpring(st, target, omega) {
+    if (snapMotion) {
+      st.v = 0;
+      st.x = target;
+      return target;
+    }
     var w = omega || 9.2;
     var dt = frameDt;
     var e0 = st.x - target;
@@ -193,7 +201,7 @@
     a2: 1
   };
   var visPinnedUntil = {};
-  var waferState = { pinnedIdx: 38, pinnedUntil: 0, hoveredIdx: -1, pulseStart: 0, routeByIdx: {} };
+  var waferState = { pinnedIdx: 38, pinnedUntil: 0, hoveredIdx: -1, routeByIdx: {} };
 
   /* Liquid sliding active pill indicator for .kl-seg-group and .kl-plate-tabs */
   function syncLiquidGroup(grp, immediate) {
@@ -258,15 +266,15 @@
   }
 
   function selectWaferDie(dIdx, forceRoute) {
+    var time = figureTime("a1");
     waferState.pinnedIdx = dIdx;
-    waferState.pinnedUntil = performance.now() * 0.001 + 25;
-    waferState.pulseStart = performance.now() * 0.001;
+    waferState.pinnedUntil = time + 25;
     syncWaferJumpPills(dIdx);
     if (forceRoute !== false) {
       var rt = waferState.routeByIdx[dIdx] || "A";
       var targetMode = rt === "B" ? 0 : 1;
       visModes.a1 = targetMode;
-      visPinnedUntil.a1 = performance.now() * 0.001 + 25;
+      visPinnedUntil.a1 = time + 25;
       syncSwitchUI("a1", targetMode);
     }
   }
@@ -277,6 +285,7 @@
       var dIdx = parseInt(jb.getAttribute("data-die"), 10);
       if (!isNaN(dIdx)) {
         selectWaferDie(dIdx, true);
+        revealFigure(jb.closest(".kl-pub-acc").querySelector(".kl-plate"), true, jb);
       }
       return;
     }
@@ -304,7 +313,7 @@
       var v = parseInt(tab.getAttribute("data-vis-val"), 10);
       if (visModes[k] !== undefined) {
         visModes[k] = v;
-        visPinnedUntil[k] = performance.now() * 0.001 + 15;
+        visPinnedUntil[k] = figureTime(k) + 15;
         syncSwitchUI(k, v);
         if (k === "a1") {
           var curRt = waferState.routeByIdx[waferState.pinnedIdx] || "A";
@@ -335,7 +344,7 @@
         if (visModes[tk] !== undefined) {
           var nv = tk === "p8" ? ((visModes.p8 + 1) % 3) : (visModes[tk] === 1 ? 0 : 1);
           visModes[tk] = nv;
-          visPinnedUntil[tk] = performance.now() * 0.001 + 15;
+          visPinnedUntil[tk] = figureTime(tk) + 15;
           syncSwitchUI(tk, nv);
         }
       }
@@ -349,6 +358,11 @@
   var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var frameRequest = 0;
 
+  function figureTime(key) {
+    var task = canvasTasks.find(function (t) { return t.key === key; });
+    return task ? task.elapsed : 0;
+  }
+
   function registerCanvas(id, drawFn, setupFn) {
     var el = document.getElementById(id);
     if (!el) return null;
@@ -359,7 +373,10 @@
       ctx: ctx,
       w: 0,
       h: 0,
-      dpr: 1,
+      elapsed: 0,
+      previous: null,
+      paused: reducedMotion.matches,
+      dirty: true,
       visible: false,
       hover: false,
       mx: 0.5,
@@ -368,17 +385,20 @@
     };
     if (setupFn) setupFn(task);
 
-    el.addEventListener("pointerenter", function () { task.hover = true; });
     el.addEventListener("pointerleave", function () { task.hover = false; });
-    el.addEventListener("pointermove", function (ev) {
+    function trackPointer(ev) {
       var r = el.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) {
+        task.hover = true;
         task.mx = clamp((ev.clientX - r.left) / r.width, 0, 1);
         task.my = clamp((ev.clientY - r.top) / r.height, 0, 1);
       }
-    });
+    }
+    el.addEventListener("pointerdown", trackPointer);
+    el.addEventListener("pointermove", trackPointer);
 
     canvasTasks.push(task);
+    observeFigure(task);
     visibility.observe(el);
     return task;
   }
@@ -483,31 +503,69 @@
     return isZhLang() ? zh : en;
   }
 
-  function resizeTask(task) {
-    var r = task.el.getBoundingClientRect();
-    var w = Math.round(r.width);
-    var h = Math.round(r.height);
-    if (w <= 0 || h <= 0) return false;
-    var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    if (task.w !== w || task.h !== h || task.dpr !== dpr) {
-      task.w = w;
-      task.h = h;
-      task.dpr = dpr;
-      task.el.width = Math.round(w * dpr);
-      task.el.height = Math.round(h * dpr);
+  // Keep right-aligned figures stationary when a label changes language or length.
+  // Switch to the short label before shrinking type.
+  function figureLine(ctx, x, y, width, left, shortLeft, right, ink, valueInk, size) {
+    ctx.save();
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "right";
+    ctx.font = "600 " + size + "px " + MONO;
+    ctx.fillStyle = valueInk;
+    var valueWidth = ctx.measureText(right).width;
+    ctx.fillText(right, x + width, y);
+    var remaining = width - valueWidth - 12;
+    ctx.font = "600 " + size + "px " + SANS;
+    ctx.fillStyle = ink;
+    ctx.textAlign = "left";
+    if (remaining > 0) {
+      var label = ctx.measureText(left).width > remaining ? shortLeft : left;
+      ctx.fillText(label, x, y, remaining);
     }
-    task.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return true;
+    ctx.restore();
+  }
+
+  function accentDot(ctx, x, y, radius, color, halo) {
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.globalAlpha *= halo;
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 2.45, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+
+  // Size the artwork from its own container, independently of the window.
+  function sizeFigure(task) {
+    var el = task.el;
+    var rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var minWidth = task.key === "a1" || task.key === "a2" ? 300 : 286;
+    var zoom = Math.min(1, rect.width / minWidth);
+    task.w = Math.floor(rect.width / zoom + .0001);
+    task.h = Math.round(rect.height / zoom);
+    var dpr = Math.min(2.5, window.devicePixelRatio || 1);
+    var width = Math.round(rect.width * dpr), height = Math.round(rect.height * dpr);
+    if (el.width !== width) el.width = width;
+    if (el.height !== height) el.height = height;
+    task.dirty = true;
+    requestTick();
   }
 
   // Observe the canvas itself so an offscreen part of a long article stays idle.
   var visibility = new IntersectionObserver(function (entries) {
     entries.forEach(function (entry) {
       var task = canvasTasks.find(function (item) { return item.el === entry.target; });
-      if (task) task.visible = entry.isIntersecting;
+      if (!task) return;
+      task.visible = entry.isIntersecting && entry.intersectionRatio > 0;
+      if (!task.visible) task.previous = null;
+      else task.dirty = true;
     });
     requestTick();
-  });
+  }, { threshold: [0, 0.001] });
 
   /* -----------------------------------------------------------------------
      5. ILLUSTRATION HELPERS
@@ -640,9 +698,9 @@
       ctx.fillStyle = pal.figBg;
       ctx.fillRect(0, 0, w, h);
 
-      var footerTop = h - 42;
-      var cx = wide ? Math.round(w * 0.315) : Math.round(w * 0.50);
-      var cy = wide ? Math.round(h * 0.525) : Math.round(54 + (footerTop - 54) * 0.51);
+      var footerTop = h - 50;
+      var cx = wide ? Math.round(w * .30) : Math.round(w / 2);
+      var cy = wide ? Math.round(h * .51) : Math.round(52 + (footerTop - 52) * .5);
       var R = wide
         ? Math.max(76, Math.min(w * 0.228, h * 0.365))
         : Math.max(54, Math.min(w * 0.30, (footerTop - 68) * 0.415));
@@ -657,9 +715,9 @@
 
       /* Ultra-fine architectural coordinate grid behind the chamber */
       ctx.save();
-      ctx.strokeStyle = hexRgba(pal.fg, pal.dark ? 0.032 : 0.035);
+      ctx.strokeStyle = hexRgba(pal.fg, .016);
       ctx.lineWidth = 1;
-      var gridStep = 28;
+      var gridStep = 36;
       var arenaRight = wide ? Math.round(w * 0.585) : w;
       var arenaBottom = wide ? h : footerTop;
       for (var gx = cx % gridStep; gx < arenaRight; gx += gridStep) {
@@ -820,24 +878,27 @@
       }
       ctx.restore();
 
-      /* Outer vernier ticks around VaS ball */
-      ctx.strokeStyle = pal.ruleMid;
-      ctx.lineWidth = 1;
-      for (var tk = 0; tk < 36; tk++) {
-        var ta = (tk / 36) * Math.PI * 2;
-        var tLen = (tk % 9 === 0) ? 7 : ((tk % 3 === 0) ? 4 : 2);
+      // Keep the scale quiet and let the colored vectors carry the motion.
+      ctx.save();
+      ctx.translate(cx, cy);
+      for (var tk = 0; tk < 72; tk++) {
+        var major = tk % 6 === 0;
+        ctx.lineWidth = major ? 1.5 : 1;
+        ctx.strokeStyle = major ? pal.ruleStrong : pal.ruleMid;
         ctx.beginPath();
-        ctx.moveTo(cx + Math.cos(ta) * R, cy + Math.sin(ta) * R);
-        ctx.lineTo(cx + Math.cos(ta) * (R + tLen), cy + Math.sin(ta) * (R + tLen));
+        ctx.moveTo(0, -R - 5);
+        ctx.lineTo(0, -R - (major ? 13 : 8));
         ctx.stroke();
+        ctx.rotate(Math.PI / 36);
       }
+      ctx.restore();
 
       /* Expanding emerald Verify-After-Sign confirmation wave */
       if (t.vasPulse > 0.02) {
         ctx.save();
         ctx.strokeStyle = pal.ok;
-        ctx.globalAlpha = t.vasPulse * 0.56;
-        ctx.lineWidth = 2.2;
+        ctx.globalAlpha = t.vasPulse * t.vasPulse * .34;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.arc(cx, cy, R + (1 - t.vasPulse) * 14, 0, Math.PI * 2);
         ctx.stroke();
@@ -1071,46 +1132,18 @@
       }
       ctx.restore();
 
-      /* Outer glowing emerald Verify-After-Sign circle ||z|| <= B */
       ctx.save();
-      ctx.strokeStyle = hexRgba(pal.ok, pal.dark ? 0.22 : 0.16);
-      ctx.lineWidth = 5.5;
+      ctx.strokeStyle = hexRgba(pal.ok, .09);
+      ctx.lineWidth = 4;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = pal.ok;
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = hexRgba(pal.ok, .78);
+      ctx.lineWidth = 1.35;
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
-
-      /* Clean non-colliding y and z walk labels */
-      if (walkYPos) {
-        var yDx = walkYPos.x - cx, yDy = walkYPos.y - cy;
-        var yDist = Math.hypot(yDx, yDy);
-        var yClearOfOrigin = yDist > 16;
-        var yClearOfZ = !walkZPos || Math.hypot(walkYPos.x - walkZPos.x, walkYPos.y - walkZPos.y) > 22;
-        if (yClearOfOrigin && yClearOfZ) {
-          var ylx = walkYPos.x + (yDx / yDist) * 13;
-          var yly = walkYPos.y + (yDy / yDist) * 13;
-          drawBackdropText(ctx, "y", ylx, yly, pal.blue, pal, "italic 600 14px " + SERIF, "center");
-        }
-      }
-      if (walkZPos) {
-        var zDx = walkZPos.x - cx, zDy = walkZPos.y - cy;
-        var zDist = Math.hypot(zDx, zDy);
-        var zOx = zDist > 6 ? (zDx / zDist) * 13 : 12;
-        var zOy = zDist > 6 ? (zDy / zDist) * 13 : -10;
-        if (zDist > 14) {
-          drawBackdropText(
-            ctx, "z",
-            walkZPos.x + zOx, walkZPos.y + zOy,
-            walkZPos.done ? pal.ok : pal.gold,
-            pal, "italic 700 14px " + SERIF, "center"
-          );
-        }
-      }
 
       /* Principal minor eigenvector ray u_hat & draggable secret vector s */
       var dUs = estAng - ang;
@@ -1189,6 +1222,36 @@
         sLbl.y = clamp(sLbl.y - tyU * push, minLblY, maxLblY);
       }
 
+      // Paint the small labels last so a moving line cannot strike through the type.
+      if (walkYPos) {
+        var yDx = walkYPos.x - cx, yDy = walkYPos.y - cy;
+        var yDist = Math.hypot(yDx, yDy);
+        var yClearOfOrigin = yDist > 16;
+        var yClearOfZ = !walkZPos || Math.hypot(walkYPos.x - walkZPos.x, walkYPos.y - walkZPos.y) > 26;
+        if (yClearOfOrigin && yClearOfZ && R >= 100) {
+          var ylx = walkYPos.x + (yDx / yDist) * 13;
+          var yly = walkYPos.y + (yDy / yDist) * 13;
+          if (Math.hypot(ylx - uLbl.x, yly - uLbl.y) > 20 && Math.hypot(ylx - sLbl.x, yly - sLbl.y) > 20) {
+            drawBackdropText(ctx, "y", ylx, yly, pal.blue, pal, "italic 600 14px " + SERIF, "center");
+          }
+        }
+      }
+      if (walkZPos) {
+        var zDx = walkZPos.x - cx, zDy = walkZPos.y - cy;
+        var zDist = Math.hypot(zDx, zDy);
+        var zOx = zDist > 6 ? (zDx / zDist) * 13 : 12;
+        var zOy = zDist > 6 ? (zDy / zDist) * 13 : -10;
+        if (zDist > 16 && Math.hypot(walkZPos.x + zOx - uLbl.x, walkZPos.y + zOy - uLbl.y) > 20 &&
+            Math.hypot(walkZPos.x + zOx - sLbl.x, walkZPos.y + zOy - sLbl.y) > 20) {
+          drawBackdropText(
+            ctx, "z",
+            walkZPos.x + zOx, walkZPos.y + zOy,
+            walkZPos.done ? pal.ok : pal.gold,
+            pal, "italic 700 14px " + SERIF, "center"
+          );
+        }
+      }
+
       drawBackdropText(ctx, "û", uLbl.x, uLbl.y, pal.teal, pal, "italic 700 15.5px " + SERIF, "center");
       drawBackdropText(ctx, "s", sLbl.x, sLbl.y, pal.gold, pal, "italic 700 16.5px " + SERIF, "center");
 
@@ -1198,12 +1261,12 @@
         { t: "‖" }, { t: "z", i: true }, { t: "‖ ≤ " }, { t: "B", i: true },
         { t: " ✓" }
       ], pal.ok, pal, { align: "left", h: 25, size: 13 });
-      if (!t.userPinned) {
+      if (wide && !t.userPinned) {
         ctx.font = "520 13px " + SANS;
         ctx.fillStyle = pal.muted;
         ctx.textAlign = "left";
         ctx.textBaseline = "alphabetic";
-        ctx.fillText("Drag secret s to rotate", wide ? 16 : 14, wide ? (h - 14) : 54);
+        ctx.fillText(figText("Drag to rotate", "拖动旋转"), 18, h - 17);
       }
 
       var dispCos = clamp(liveCos, 0, 0.99);
@@ -1226,14 +1289,14 @@
           ctx, px0, 12,
           faulted
             ? [
-                { t: "Fault: " },
+                { t: figText("Fault: ", "故障  ") },
                 { t: "b", i: true }, { t: "i", sub: true, i: true },
                 { t: " = -sgn⟨" },
                 { t: "z", i: true }, { t: ", " }, { t: "s", i: true },
                 { t: "⟩" }
               ]
             : [
-                { t: "Honest: balanced ±" },
+                { t: figText("Normal: balanced ±", "正常  ±") },
                 { t: "s", i: true }
               ],
           faulted ? pal.gold : pal.blue,
@@ -1250,31 +1313,10 @@
         ctx.stroke();
 
         var ratio = clamp(lamMin / Math.max(0.001, lamMax), 0.05, 1.0);
-        var leftSpec = "E[zzᵀ] Spectrum";
-        var rightSpec = "λmin/λmax " + ratio.toFixed(2);
-        ctx.font = "600 13px " + SANS;
-        var lwSpec = ctx.measureText(leftSpec).width;
-        ctx.font = "600 13px " + MONO;
-        var rwSpec = ctx.measureText(rightSpec).width;
-        if (lwSpec + rwSpec + 36 > pw) {
-          leftSpec = "E[zzᵀ]";
-          ctx.font = "600 13px " + SANS;
-          lwSpec = ctx.measureText(leftSpec).width;
-        }
-        if (lwSpec + rwSpec + 34 > pw) {
-          rightSpec = "λ₁/λ₂ " + ratio.toFixed(2);
-        }
-
-        ctx.font = "600 13px " + SANS;
+        var specLabel = figText("Spectrum", "频谱");
+        figureLine(ctx, px0 + 12, c1Y + 22, pw - 24, specLabel + "  E[zzᵀ]",
+          specLabel, "λmin/λmax  " + ratio.toFixed(2), pal.fg, faulted ? pal.gold : pal.blue, pw < 270 ? 12 : 13);
         ctx.textBaseline = "alphabetic";
-        ctx.textAlign = "left";
-        ctx.fillStyle = pal.fg;
-        ctx.fillText(leftSpec, px0 + 12, c1Y + 21);
-
-        ctx.font = "600 13px " + MONO;
-        ctx.textAlign = "right";
-        ctx.fillStyle = faulted ? pal.gold : pal.blue;
-        ctx.fillText(rightSpec, px0 + pw - 12, c1Y + 21);
 
         /* Animated eigenvalue bars */
         var barX0 = px0 + 12, barMaxW = pw - 24;
@@ -1286,7 +1328,7 @@
         ctx.font = "540 13px " + SANS;
         ctx.textAlign = "left";
         ctx.fillStyle = pal.fgSoft;
-        ctx.fillText("λmax  ridge (⊥ s)", barX0, c1Y + 44);
+        ctx.fillText("λmax   ⊥ s", barX0, c1Y + 44);
         rRect(ctx, barX0, c1Y + 50, barMaxW, 8, 4);
         ctx.fillStyle = pal.ghost;
         ctx.fill();
@@ -1295,8 +1337,8 @@
         ctx.fill();
 
         /* Bar 2: lambda_min (compressed along s) */
-        var minLblL = "λmin  along s";
-        var minLblR = faulted ? "compressed" : "isotropic";
+        var minLblL = "λmin   ∥ s";
+        var minLblR = faulted ? figText("Compressed", "压缩") : figText("Isotropic", "各向同性");
         if (ctx.measureText(minLblL).width + ctx.measureText(minLblR).width + 12 > barMaxW) {
           minLblL = "λmin";
         }
@@ -1323,20 +1365,20 @@
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        ctx.font = "600 13px " + SANS;
+        ctx.font = "590 14px " + SANS;
         ctx.textAlign = "left";
         ctx.textBaseline = "alphabetic";
         ctx.fillStyle = isLocked ? pal.teal : pal.fgSoft;
-        ctx.fillText("|cos(û, s)|", px0 + 12, c2Y + 21);
+        ctx.fillText(figText("Alignment", "方向对齐") + (pw > 275 ? "   |cos(û, s)|" : ""), px0 + 13, c2Y + 25);
 
-        ctx.font = "700 15px " + MONO;
+        ctx.font = "650 21px " + MONO;
         ctx.textAlign = "right";
         ctx.fillStyle = isLocked ? pal.ok : (faulted ? pal.gold : pal.muted);
-        ctx.fillText(dispCos.toFixed(2), px0 + pw - 12, c2Y + 22);
+        ctx.fillText(dispCos.toFixed(2), px0 + pw - 13, c2Y + 27);
 
         /* Sparkline plot area */
-        var spX = px0 + 12, spY = c2Y + 32;
-        var spW = pw - 24, spH = Math.max(46, c2H - 64);
+        var spX = px0 + 15, spY = c2Y + 44;
+        var spW = pw - 30, spH = Math.max(46, c2H - 81);
 
         /* Subtle plot frame + 0.86 threshold line */
         var thY = spY + (1 - 0.86) * spH;
@@ -1360,20 +1402,24 @@
         var hLen = t.hist.length;
         if (hLen >= 2) {
           var traceCol = isLocked ? pal.ok : (faulted ? pal.teal : pal.blue);
+          // Interpolate the distance to the latest sample between chart updates.
+          var phase = clamp((now - t.lastHistT) / .11, 0, 1);
+          var step = spW / 59;
           ctx.beginPath();
           for (var hi = 0; hi < hLen; hi++) {
-            var hx2 = spX + (hi / Math.max(1, 59)) * spW;
+            var hx2 = spX + (hi - (hLen === 60 ? phase : 0)) * step;
             var hy2 = spY + (1 - clamp(t.hist[hi], 0, 1)) * spH;
-            if (hi === 0) ctx.moveTo(hx2, hy2);
+            if (!hi) ctx.moveTo(hx2, hy2);
             else ctx.lineTo(hx2, hy2);
           }
+          var lastX = Math.min(spX + spW, hx2 + phase * step);
+          var lastY = spY + (1 - clamp(liveCos, 0, 1)) * spH;
+          ctx.lineTo(lastX, lastY);
           ctx.strokeStyle = traceCol;
           ctx.lineWidth = 2.0;
           ctx.lineJoin = "round";
           ctx.stroke();
 
-          var lastX = spX + ((hLen - 1) / 59) * spW;
-          var lastY = spY + (1 - clamp(t.hist[hLen - 1], 0, 1)) * spH;
           ctx.lineTo(lastX, spY + spH);
           ctx.lineTo(spX, spY + spH);
           ctx.closePath();
@@ -1383,24 +1429,16 @@
           ctx.fillStyle = areaGrad;
           ctx.fill();
 
-          /* Glowing oscilloscope trace head */
-          ctx.fillStyle = hexRgba(traceCol, 0.32);
-          ctx.beginPath();
-          ctx.arc(lastX, lastY, 6.2, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = traceCol;
-          ctx.beginPath();
-          ctx.arc(lastX, lastY, 3.0, 0, Math.PI * 2);
-          ctx.fill();
+          accentDot(ctx, lastX, lastY, 3.3, traceCol, .19 + .06 * Math.sin(now * 3));
         }
         ctx.restore();
 
         /* Bottom status readout inside Card 2 */
         ctx.font = "600 13px " + SANS;
-        var stL = faulted ? (isLocked ? "84% to 97% keys ✓" : "Locking onto s...") : "0% key leakage";
-        var stR = faulted ? "4k sigs" : "uniform";
+        var stL = faulted ? (isLocked ? figText("84–97% of keys", "84–97% 的密钥") : figText("Tracking…", "跟踪中…")) : figText("0% leakage", "泄露率 0%");
+        var stR = faulted ? figText("4k signatures", "4 千条签名") : figText("Uniform", "均匀");
         if (ctx.measureText(stL).width + ctx.measureText(stR).width + 36 > pw) {
-          stL = faulted ? (isLocked ? "84% to 97% ✓" : "Locking...") : "0% leak";
+          stL = isLocked ? "84–97%" : stL;
         }
         ctx.textAlign = "left";
         ctx.fillStyle = faulted ? (isLocked ? pal.ok : pal.gold) : pal.muted;
@@ -1412,7 +1450,7 @@
         /* Compact narrow/mobile footer with clean backdrop separating grid from text */
         drawGlassPill(
           ctx, w - 12, 12,
-          faulted ? "Glitch Fault" : "Honest",
+          faulted ? figText("Fault", "故障") : figText("Normal", "正常"),
           faulted ? pal.gold : pal.blue,
           pal, { align: "right", h: 24 }
         );
@@ -1442,15 +1480,21 @@
         ctx.lineTo(threshX, barY + 8.5);
         ctx.stroke();
 
-        ctx.font = "580 13px " + SANS;
+        var metric = figText("Alignment", "方向对齐");
+        ctx.font = "550 13px " + SANS;
         ctx.textAlign = "left";
         ctx.textBaseline = "alphabetic";
-        ctx.fillStyle = isLocked ? pal.teal : pal.fgSoft;
-        ctx.fillText("|cos(û, s)| = " + dispCos.toFixed(2), 14, h - 10);
+        ctx.fillStyle = pal.fgSoft;
+        ctx.fillText(metric, 14, h - 13);
+        var valueX = 22 + ctx.measureText(metric).width;
+        ctx.font = "650 16px " + MONO;
+        ctx.fillStyle = isLocked ? pal.teal : pal.fg;
+        ctx.fillText(dispCos.toFixed(2), valueX, h - 13);
 
+        ctx.font = "590 13px " + SANS;
         ctx.textAlign = "right";
         ctx.fillStyle = faulted ? (isLocked ? pal.ok : pal.gold) : pal.muted;
-        ctx.fillText(faulted ? (isLocked ? "84% to 97% keys ✓" : "Locking...") : "0% key leak", w - 14, h - 10);
+        ctx.fillText(faulted ? (isLocked ? "84–97%" : figText("Tracking…", "跟踪中…")) : figText("0% leakage", "泄露率 0%"), w - 14, h - 14);
       }
     }, function (t) {
       t.mS = { x: 1, v: 0 };
@@ -1550,8 +1594,8 @@
       var downX = 0, downY = 0;
       function aimFromEvent(ev) {
         var r = t.el.getBoundingClientRect();
-        var px = ev.clientX - r.left - t.geom.cx;
-        var py = ev.clientY - r.top - t.geom.cy;
+        var px = (ev.clientX - r.left) * t.w / r.width - t.geom.cx;
+        var py = (ev.clientY - r.top) * t.h / r.height - t.geom.cy;
         if (px * px + py * py > 25) {
           t.targetAng = Math.atan2(py, px);
           t.userPinned = true;
@@ -1669,13 +1713,13 @@
     ctx.fillStyle = pal.figBg;
     ctx.fillRect(0, 0, w, h);
 
-    var padX = 10;
-    var barZoneH = 32;
-    var availH = h - barZoneH - 18;
-    var t1Y = 8;
-    var t1H = Math.max(76, Math.floor(availH * 0.36));
-    var t2Y = t1Y + t1H + 7;
-    var t2H = availH - t1H - 3;
+    var padX = w >= 600 ? 16 : 9;
+    var barZoneH = 54;
+    var availH = h - barZoneH - 20;
+    var t1Y = 12;
+    var t1H = Math.round(availH * .38);
+    var t2Y = t1Y + t1H + 10;
+    var t2H = availH - t1H;
 
     /* Pointer coordinates and smart hover zones:
        - Hovering bottom timeline scrubs the 0..79 ms race clock with smooth damping
@@ -1683,14 +1727,14 @@
     var px = t.mx * w;
     var py = t.my * h;
     var scrubClock = t.hover && (py >= h - barZoneH - 8);
-    var rawAuto = (now / 6.4) % 1;
-    var autoRace = rawAuto < 0.78 ? (rawAuto / 0.78) : 1.0;
-    var resetFade = rawAuto > 0.91 ? (1 - smoothstep(0.91, 1.0, rawAuto)) : (rawAuto < 0.04 ? smoothstep(0, 0.04, rawAuto) : 1.0);
-    var scrubVal = clamp((px - padX - 4) / Math.max(1, w - padX * 2 - 8), 0, 0.999);
+    var rawAuto = (now / 8.4) % 1;
+    var autoRace = t.paused ? 1 : clamp((rawAuto - .045) / .75, 0, 1);
+    var resetFade = smoothstep(.01, .07, rawAuto) * (1 - smoothstep(.93, 1, rawAuto));
+    var scrubVal = clamp((px - padX - 4) / Math.max(1, w - padX * 2 - 8), 0, 1);
     t.scrubW = dampVal(t.scrubW || 0, scrubClock ? 1 : 0, 10.0);
     t.scrubPos = dampVal(t.scrubPos === undefined ? autoRace : t.scrubPos, scrubVal, 14.0);
     var cyc = lerp(autoRace, t.scrubPos, t.scrubW);
-    var cycleAlpha = lerp(resetFade, 1.0, t.scrubW);
+    var cycleAlpha = t.paused ? 1 : lerp(resetFade, 1.0, t.scrubW);
 
     function fillRibbon(ax, ay, aw, bx, by, bw, color, alpha) {
       var mx = (ax + bx) * 0.5;
@@ -1755,26 +1799,24 @@
     rRect(ctx, padX, t1Y, w - padX * 2, t1H, 7);
     ctx.fillStyle = pal.cardBg;
     ctx.fill();
-    ctx.strokeStyle = (!prefixFocus || hoverTop) ? pal.rose : pal.rule;
-    ctx.lineWidth = (!prefixFocus || hoverTop) ? 1.45 : 1;
+    ctx.strokeStyle = fheHexA(pal.rose, hoverTop ? .7 : .15 + .48 * (1 - m));
+    ctx.lineWidth = 1.3;
     ctx.stroke();
 
     var tfheDone = cyc > 0.965 ? 1 : 0;
-    ctx.font = "600 13px " + SANS;
+    // Both lanes reserve the same readout column on every frame.
+    var titleSize = w >= 520 ? 15 : 13;
+    var textPad = w >= 520 ? 14 : 10;
+    var labelW = w - 2 * (padX + textPad);
     ctx.textBaseline = "alphabetic";
-    ctx.textAlign = "left";
-    ctx.fillStyle = !prefixFocus ? pal.rose : pal.fgSoft;
-    ctx.fillText(w >= 415 ? "TFHE-rs · O(n) Sequential Blind Rotations" : "TFHE-rs · O(n) Sequential", padX + 10, t1Y + 17);
-
-    ctx.font = "600 13px " + MONO;
-    ctx.textAlign = "right";
-    ctx.fillStyle = pal.rose;
-    ctx.fillText(hoverTop ? "1× Serial · " + tfheDone + "/1" : "79.0 ms · " + tfheDone + "/1", w - padX - 10, t1Y + 17);
+    figureLine(ctx, padX + textPad, t1Y + 23, labelW,
+      figText("TFHE-rs  ·  Sequential", "TFHE-rs  ·  顺序"), "TFHE-rs",
+      "79.0 ms  ·  " + tfheDone + "/1", pal.fg, pal.rose, titleSize);
 
     var lx0 = padX + 20;
     var lx1 = w - padX - 46;
-    var lyTop = t1Y + 29;
-    var lyBot = t1Y + t1H - 10;
+    var lyTop = t1Y + 38;
+    var lyBot = t1Y + t1H - 13;
     var activeTrack = Math.min(3, Math.floor(cyc * 4));
     var trackProg = (cyc * 4) - activeTrack;
     var numGates = w >= 420 ? 6 : 5;
@@ -1910,8 +1952,8 @@
     rRect(ctx, padX, t2Y, w - padX * 2, t2H, 7);
     ctx.fillStyle = pal.cardBg;
     ctx.fill();
-    ctx.strokeStyle = m > 0.5 ? pal.teal : pal.rule;
-    ctx.lineWidth = m > 0.5 ? 1.5 : 1;
+    ctx.strokeStyle = fheHexA(pal.teal, .15 + .48 * m);
+    ctx.lineWidth = 1.3;
     ctx.stroke();
 
     /* Subtle architectural dot grid inside MentHE arena */
@@ -1922,8 +1964,8 @@
       }
     }
 
-    var ty0 = t2Y + 31;
-    var ty1 = t2Y + t2H - 12;
+    var ty0 = t2Y + 40;
+    var ty1 = t2Y + t2H - 15;
     var tcy = (ty0 + ty1) * 0.5;
     var spanH = ty1 - ty0;
 
@@ -1953,7 +1995,11 @@
         [(mx1 + mx2) * 0.5, (mx2 + mxOut) * 0.5],
         [(mx2 + mxOut) * 0.5, mxOut + 10]
       ];
-      var zb = zBounds[hoverDepth];
+      var zone = zBounds[hoverDepth];
+      if (!t.spot) t.spot = zone.slice();
+      t.spot[0] = dampVal(t.spot[0], zone[0], 19);
+      t.spot[1] = dampVal(t.spot[1], zone[1], 19);
+      var zb = t.spot;
       var zCol = hoverDepth === 0 ? pal.gold : (hoverDepth === 2 ? pal.blue : pal.teal);
       rRect(ctx, zb[0], ty0 - 6, zb[1] - zb[0], spanH + 12, 6);
       ctx.fillStyle = fheHexA(zCol, pal.dark ? 0.11 : 0.08);
@@ -1967,37 +2013,9 @@
 
     var banked = Math.min(4, mDoneCount + (mPhase > 0.87 ? 1 : 0));
 
-    /* Clean single-line arena header with interactive depth-sharing readout */
-    ctx.font = "600 13px " + SANS;
-    ctx.textBaseline = "alphabetic";
-    ctx.textAlign = "left";
-    ctx.fillStyle = m > 0.5 ? pal.teal : pal.fgSoft;
-    var leftTitle = w >= 460
-      ? "MentHE · ±w Monomial Fold + Prefix Tree"
-      : (w >= 405 ? "MentHE · ±w Fold + Prefix Tree" : "MentHE · Prefix Tree");
-    ctx.fillText(leftTitle, padX + 10, t2Y + 18);
-
-    ctx.font = "600 13px " + MONO;
-    ctx.textAlign = "right";
-    if (hoverDepth === 0) {
-      ctx.fillStyle = pal.gold;
-      ctx.fillText("±w Fold · 2× Merge", w - padX - 10, t2Y + 18);
-    } else if (hoverDepth === 1) {
-      ctx.fillStyle = pal.teal;
-      ctx.fillText("Depth 1 · 8× Shared", w - padX - 10, t2Y + 18);
-    } else if (hoverDepth === 2) {
-      ctx.fillStyle = pal.blue;
-      ctx.fillText("Depth 2 · 4× Shared", w - padX - 10, t2Y + 18);
-    } else if (hoverDepth === 3) {
-      ctx.fillStyle = pal.ok;
-      ctx.fillText("Depth 3 · 2× Shared", w - padX - 10, t2Y + 18);
-    } else if (hoverDepth === 4) {
-      ctx.fillStyle = pal.ok;
-      ctx.fillText("4 LUTs · 4.1× Faster", w - padX - 10, t2Y + 18);
-    } else {
-      ctx.fillStyle = pal.ok;
-      ctx.fillText("19.26 ms · " + banked + "/4", w - padX - 10, t2Y + 18);
-    }
+    figureLine(ctx, padX + textPad, t2Y + 23, labelW,
+      figText("MentHE  ·  Prefix tree", "MentHE  ·  前缀树"), "MentHE",
+      "19.26 ms  ·  " + banked + "/4", pal.fg, pal.teal, titleSize);
 
     var leaves = [];
     for (var li = 0; li < 8; li++) leaves.push(lerp(ty0, ty1, li / 7));
@@ -2223,7 +2241,7 @@
     /* =====================================================================
        SYNCHRONIZED WALL-CLOCK RACE BAR (0 ms -> 79.0 ms)
        ===================================================================== */
-    var barY = h - 24;
+    var barY = h - 37;
     var bx0 = padX + 4, bx1 = w - padX - 4, bw = bx1 - bx0;
     rRect(ctx, bx0, barY - 3, bw, 6, 3);
     ctx.fillStyle = pal.ghost;
@@ -2262,61 +2280,30 @@
 
     /* Live clock needle */
     var curX = bx0 + bw * cyc;
-    ctx.fillStyle = pal.dark ? pal.fg : pal.teal;
-    ctx.beginPath();
-    ctx.arc(curX, barY, 3.8, 0, Math.PI * 2);
-    ctx.fill();
+    accentDot(ctx, curX, barY, 4, pal.fg, .14);
 
-    /* Bottom race metrics: strictly >= 13px, responsive to narrow widths */
-    var lblY = h - 5;
+    var lblY = h - 12;
     ctx.textBaseline = "alphabetic";
-    if (w >= 470) {
-      ctx.font = "560 13px " + MONO;
-      ctx.textAlign = "left";
-      ctx.fillStyle = pal.muted;
-      ctx.fillText("0 ms", bx0, lblY);
-
-      var tick1X = bx0 + bw * (19.26 / 79.0);
-      ctx.textAlign = "center";
+    ctx.font = "550 13px " + MONO;
+    ctx.textAlign = "left";
+    ctx.fillStyle = pal.fgSoft;
+    ctx.fillText("0 ms", bx0, lblY);
+    ctx.textAlign = "right";
+    ctx.fillText("79.0 ms", bx1, lblY);
+    ctx.textAlign = "center";
+    if (w >= 500) {
       ctx.fillStyle = pal.teal;
-      ctx.fillText("19.26 ms", Math.max(bx0 + 86, tick1X), lblY);
-
-      drawMathRuns(ctx, [
-        { t: "4.1× Faster · " },
-        { t: "O", i: true }, { t: "(" },
-        { t: "ρ", i: true }, { t: "n", i: true },
-        { t: "1/ρ", sup: true, i: true },
-        { t: "L", i: true }, { t: "2", sup: true },
-        { t: ")" }
-      ], bx0 + bw * 0.61, lblY, {
-        size: 13,
-        color: pal.ok,
-        weight: "600",
-        align: "center",
-        maxWidth: Math.max(120, bw * 0.56),
-        minSize: 11.5
-      });
-
-      ctx.font = "600 13px " + MONO;
-      ctx.textAlign = "right";
-      ctx.fillStyle = pal.rose;
-      ctx.fillText("79.0 ms", bx1, lblY);
-    } else {
-      ctx.font = "600 13px " + MONO;
-      ctx.textAlign = "left";
-      ctx.fillStyle = pal.teal;
-      ctx.fillText("19.26 ms", bx0, lblY);
-
-      ctx.font = "600 13px " + SANS;
-      ctx.textAlign = "center";
-      ctx.fillStyle = pal.ok;
-      ctx.fillText(w >= 390 ? "4.1× Faster" : "4.1×", bx0 + bw * 0.52, lblY);
-
-      ctx.font = "600 13px " + MONO;
-      ctx.textAlign = "right";
-      ctx.fillStyle = pal.rose;
-      ctx.fillText("79.0 ms", bx1, lblY);
+      ctx.fillText("19.26 ms", bx0 + bw * (19.26 / 79), lblY);
     }
+    var note = figText("4.1× speedup", "加速比 4.1×");
+    if (hoverDepth >= 0 && w >= 500) {
+      note = [figText("Fold", "折叠"), figText("Depth 1", "第 1 层"),
+        figText("Depth 2", "第 2 层"), figText("Depth 3", "第 3 层"), figText("Output", "输出")][hoverDepth];
+    }
+    var clock = (cyc * 79).toFixed(1) + " ms";
+    ctx.fillStyle = scrubClock ? pal.fg : pal.teal;
+    ctx.font = scrubClock ? ("600 13px " + MONO) : ("620 14px " + SANS);
+    ctx.fillText(scrubClock ? clock : note, bx0 + bw * (w >= 500 ? .60 : .47), lblY);
   }, function (t) {
     t.mS = { x: 1, v: 0 };
   });
@@ -3371,14 +3358,14 @@
     ctx.fillRect(0, 0, w, h);
 
     /* Open airy stage: no gray top header bar */
-    var stageY0 = 28;
-    var botH = 31;
-    var stageH = Math.max(150, h - stageY0 - botH - 8);
-    var maxW = Math.min(w - 24, 760);
+    var stageY0 = 45;
+    var botH = 43;
+    var stageH = Math.max(150, h - stageY0 - botH - 6);
+    var maxW = Math.min(w - (w > 600 ? 52 : 24), 920);
     var sx0 = Math.round((w - maxW) * 0.5);
-    var treeW = Math.round(maxW * 0.34);
+    var treeW = Math.round(maxW * (w < 480 ? .30 : .36));
     var treeCx = sx0 + treeW * 0.50;
-    var regX0 = sx0 + treeW + 14;
+    var regX0 = sx0 + treeW + (w < 480 ? 16 : 25);
     var regW = sx0 + maxW - regX0;
 
     /* Subtle bottom hairline divider only */
@@ -3389,63 +3376,57 @@
     ctx.lineTo(sx0 + maxW, h - botH);
     ctx.stroke();
 
-    var rawLt = (now / 9.6) % 1;
-    var autoCont;
-    if (rawLt < 0.76) {
-      autoCont = (rawLt / 0.76) * 8.0;
-    } else if (rawLt < 0.92) {
-      autoCont = 8.0;
-    } else {
-      autoCont = 8.0 * (1 - easeInOutCubic((rawLt - 0.92) / 0.08));
+    // Hit testing and painting share the same row centres. Resume on the
+    // selected row when the pointer leaves, even after a long hover.
+    var rowPitch = stageH / 8.35;
+    var rowPos = (t.my * h - stageY0) / rowPitch;
+    var isHovStage = t.hover && rowPos >= 0 && rowPos < 8;
+    var duration = 11.4;
+    var run = .76;
+    if (isHovStage) t.rowEpoch = now - (Math.floor(rowPos) + .68) / 8 * run * duration;
+    var rawLt = ((now - (t.rowEpoch || 0)) / duration) % 1;
+    var targetCont = t.paused && !isHovStage ? 8 : Math.min(8, rawLt / run * 8);
+    if (t.contLvl === undefined || (rawLt < .06 && !isHovStage && t.contLvl > 6)) {
+      t.contLvl = targetCont;
     }
-    var isHovStage = t.hover && t.my * h > stageY0 && t.my * h < h - botH;
-    var targetCont = isHovStage
-      ? clamp(((t.my * h - stageY0) / stageH) * 8.0, 0.4, 8.0)
-      : autoCont;
-    if (t.contLvl === undefined) t.contLvl = targetCont;
-    /* Smoothly damp continuous level coordinate so highlight band glides instead of stair-stepping */
-    if (!isHovStage && rawLt >= 0.92) {
-      t.contLvl = dampVal(t.contLvl, targetCont, 16.0);
-    } else {
-      t.contLvl = dampVal(t.contLvl, targetCont, isHovStage ? 14.0 : 9.5);
-    }
+    t.contLvl = dampVal(t.contLvl, targetCont, isHovStage ? 26 : 15);
+    var emphasis = isHovStage || t.paused ? 1 : smoothstep(0, .035, rawLt) * (1 - smoothstep(.935, 1, rawLt));
     var activeHop = clamp(Math.floor(t.contLvl) + 1, 1, 8);
     var hopFrac = t.contLvl >= 7.98 ? 1.0 : clamp(t.contLvl - Math.floor(t.contLvl), 0, 1);
     var activeIdx = activeHop - 1;
     var hitZero = twoBit && (t.contLvl >= 7.52);
 
-    /* Crisp floating stage titles (13px) */
-    ctx.font = "600 13px " + SANS;
-    ctx.textBaseline = "alphabetic";
-    ctx.textAlign = "left";
-    ctx.fillStyle = twoBit ? pal.teal : pal.rose;
-    ctx.fillText(twoBit ? "Ternary {-1, 0, +1}" : "1-Bit Tree {0, 1}", sx0, 19);
+    var accent = twoBit ? pal.teal : pal.rose;
+    var heading = twoBit ? figText("Ternary", "三元") : figText("Binary", "二元");
+    figureLine(ctx, sx0, 26, maxW,
+      heading + (twoBit ? "  {−1, 0, 1}" : "  {0, 1}"), heading,
+      figText("Level ", "第 ") + activeHop + figText(" / ", " 层 / 共 ") + (twoBit ? 8 : 16) + figText("", " 层"),
+      pal.fg, accent, w >= 560 ? 15 : 13);
 
-    if (twoBit) {
-      drawPowLabel(ctx, "Z mod ", "2", "16", " · −2 bits/lvl", sx0 + maxW, 19, pal.fgSoft, "right");
-    } else {
-      drawPowLabel(ctx, "Z mod ", "2", "16", " · −1 bit/lvl", sx0 + maxW, 19, pal.rose, "right");
-    }
-
-    var rowPitch = stageH / 8.35;
-    var smoothBandIdx = clamp(t.contLvl - 0.5, 0, 7);
-    var activeRy = stageY0 + (smoothBandIdx + 0.5) * rowPitch;
+    // Keep the focus on one row until the next row is ready.
+    var nearest = Math.round(t.contLvl);
+    var band = clamp(nearest - 1 + smoothstep(-.12, .12, t.contLvl - nearest), 0, 7);
+    var activeRy = stageY0 + (band + .5) * rowPitch;
+    var bandOpacity = 1 - .85 * Math.abs(band - activeIdx);
 
     /* Active cancellation wave highlight band */
     ctx.save();
     rRect(ctx, sx0 - 4, activeRy - rowPitch * 0.46, maxW + 8, rowPitch * 0.92, 6);
-    ctx.fillStyle = twoBit ? (hopFrac >= 0.48 ? pal.okSoft : pal.tealSoft) : pal.roseSoft;
-    ctx.globalAlpha = 0.52;
+    ctx.fillStyle = twoBit ? pal.tealSoft : pal.roseSoft;
+    ctx.globalAlpha = emphasis * bandOpacity;
+    ctx.fill();
+    ctx.fillStyle = accent;
+    rRect(ctx, sx0 - 4, activeRy - rowPitch * .32, 3, rowPitch * .64, 1.5);
     ctx.fill();
     ctx.restore();
 
     /* Left stage: Binary k-Tree Cascade from 2^8 leaves to root */
-    var maxSpan = treeW * 0.45;
+    var maxSpan = treeW * (treeW >= 165 ? .385 : .455);
     var leafY = stageY0 + 1;
     var leafCount = twoBit ? 17 : 17;
     for (var lf = 0; lf < leafCount; lf++) {
       var lx = treeCx + ((lf / (leafCount - 1)) - 0.5) * 2 * maxSpan;
-      var lPulse = 0.4 + 0.4 * Math.sin(now * 3.5 + lf * 0.7);
+      var lPulse = .67 + .16 * Math.sin(now * 1.9 + lf * .48);
       ctx.fillStyle = twoBit ? (lf % 2 === 0 ? pal.blue : pal.gold) : pal.rose;
       ctx.globalAlpha = lPulse;
       ctx.beginPath();
@@ -3513,7 +3494,7 @@
 
         /* Animated collision packets converging on active merge node */
         if (isCurr) {
-          var pT = easeOutCubic(clamp(hopFrac / 0.48, 0, 1));
+          var pT = smoothstep(0, .48, hopFrac);
           var pxL = lerp(treeCx - spanTop, treeCx, pT);
           var pxR = lerp(treeCx + spanTop, treeCx, pT);
           var pyP = lerp(yTop, yMid + 2, pT);
@@ -3540,7 +3521,7 @@
             ctx.restore();
           }
 
-          if (treeW >= 122) {
+          if (treeW >= 165) {
             ctx.font = "600 13px " + MONO;
             ctx.textBaseline = "middle";
             ctx.textAlign = "left";
@@ -3625,7 +3606,7 @@
         ctx.fillText("Σ=0", treeCx + 11, rootY + 0.5);
       }
     } else {
-      var cutY = rootY - 6;
+      var cutY = rootY - 10;
       var remSpan = maxSpan * 0.56;
       ctx.save();
       ctx.strokeStyle = pal.rose;
@@ -3642,17 +3623,17 @@
       ctx.fillStyle = pal.rose;
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
-      ctx.fillText("+8 lvls (L9..L16)", treeCx, cutY + 14);
+      ctx.fillText(w < 520 ? "L9–16" : figText("8 more levels", "另有 8 层"), treeCx, cutY + 16);
     }
 
     /* Right stage: 8 x 16 Coordinate Register Waterfall */
-    var labelW = 25;
-    var bitsW = clamp(regW - labelW, 132, 344);
-    var pairGap = bitsW > 240 ? 4.2 : 2.8;
-    var bitGap = bitsW > 240 ? 1.4 : 1.0;
+    var labelW = w < 380 ? 22 : 31;
+    var bitsW = regW - labelW;
+    var pairGap = bitsW > 320 ? 6 : (bitsW > 225 ? 4 : 2.5);
+    var bitGap = bitsW > 240 ? 2.2 : 1;
     var cellW = (bitsW - 7 * pairGap - 8 * bitGap) / 16;
-    var cellH = clamp(rowPitch - 4.2, 13.5, 19.5);
-    var showDigits = cellW >= 11.2;
+    var cellH = Math.min(rowPitch * .70, 25);
+    var showDigits = cellW >= 11;
 
     for (var r = 0; r < 8; r++) {
       var ry = stageY0 + (r + 0.5) * rowPitch;
@@ -3667,26 +3648,20 @@
       ctx.fillStyle = rCurr ? pal.fg : (rDone ? pal.teal : pal.muted);
       ctx.fillText("L" + (r + 1), regX0, ry + 0.5);
 
-      /* Horizontal cancellation sweep beam + leading laser edge across active row */
-      if (rCurr && hopFrac > 0.15 && hopFrac < 0.92) {
-        var sweepX = regX0 + labelW + easeOutCubic(clamp((hopFrac - 0.15) / 0.55, 0, 1)) * bitsW;
-        ctx.save();
-        ctx.fillStyle = twoBit ? pal.okSoft : pal.roseSoft;
-        ctx.globalAlpha = 0.68;
-        rRect(ctx, regX0 + labelW, ry - cellH * 0.54, Math.max(4, sweepX - (regX0 + labelW)), cellH * 1.08, 3);
-        ctx.fill();
-        ctx.strokeStyle = twoBit ? pal.ok : pal.rose;
-        ctx.globalAlpha = 0.85;
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(sweepX, ry - cellH * 0.62);
-        ctx.lineTo(sweepX, ry + cellH * 0.62);
-        ctx.stroke();
-        ctx.restore();
+      // A dim outline keeps the rhythm of the grid without a wall of
+      // flickering numbers. The current row carries the strongest contrast.
+      if (rFuture) {
+        ctx.fillStyle = pal.ghost;
+        for (var slot = 0; slot < 16; slot++) {
+          var slotX = regX0 + labelW + Math.floor(slot / 2) * (2 * cellW + bitGap + pairGap) + (slot % 2) * (cellW + bitGap);
+          rRect(ctx, slotX, ry - cellH * .34, cellW, cellH * .68, 3);
+          ctx.fill();
+        }
+        continue;
       }
 
       ctx.save();
-      ctx.globalAlpha = rFuture ? (pal.dark ? 0.38 : 0.50) : 1.0;
+      ctx.globalAlpha = (rCurr ? 1 : .67) * (.46 + .54 * emphasis);
 
       for (var b = 0; b < 16; b++) {
         var pairIdx = Math.floor(b / 2), inPair = b % 2;
@@ -3725,7 +3700,8 @@
           textC = pal.fgSoft;
         }
 
-        rRect(ctx, bx, by, cellW, cellH, 2.5);
+        var lift = rCurr && isTarget ? Math.sin(Math.PI * smoothstep(.22, .79, hopFrac)) * 2 : 0;
+        rRect(ctx, bx, by - lift, cellW, cellH + lift * 2, Math.min(cellW * .28, 4));
         ctx.fillStyle = fillC;
         ctx.fill();
         ctx.strokeStyle = strokeC;
@@ -3755,23 +3731,10 @@
       ctx.restore();
     }
 
-    /* Bottom status line (strict >= 13px) */
-    ctx.font = "600 13px " + SANS;
-    ctx.textBaseline = "alphabetic";
-    ctx.textAlign = "left";
-    ctx.fillStyle = twoBit ? (hitZero ? pal.ok : pal.teal) : pal.rose;
-    ctx.fillText(
-      twoBit
-        ? (hitZero ? "16/16 bits zeroed · COLLISION ✓" : "8 levels · 2 bits zeroed/lvl")
-        : "16 levels · 8 bits uncancelled",
-      sx0, h - 10
-    );
-
-    if (twoBit) {
-      drawPowLabel(ctx, "≈ ", "2", "81", " poly-time ✓", sx0 + maxW, h - 10, pal.ok, "right");
-    } else {
-      drawPowLabel(ctx, "> ", "2", "200", " infeasible", sx0 + maxW, h - 10, pal.rose, "right");
-    }
+    var footer = twoBit ? figText("2 bits per level", "每层 2 位") : figText("1 bit per level", "每层 1 位");
+    if (hitZero) footer = figText("16 of 16 bits cleared", "已清零 16 / 16 位");
+    figureLine(ctx, sx0, h - 16, maxW, footer, footer,
+      twoBit ? "≈ 2⁸¹" : "> 2²⁰⁰", hitZero ? pal.ok : pal.fgSoft, accent, 13);
   }, function (t) {
     t.initBits = [1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1, 0, 1, 1];
   });
@@ -4638,23 +4601,32 @@
   /* -----------------------------------------------------------------------
      13. FIG. 5: TII MCELIECE DUAL-ROUTE THEATER (ROUTE A 89 + ROUTE B 5)
      ----------------------------------------------------------------------- */
+  // Keep labels in the active language even when a tile is already selected.
+  function tileText(label) {
+    if (!isZhLang()) return label.replace("1st Blood", "First solve");
+    return label.replace("1st Blood", "首解").replace("1st", "首解")
+      .replace("Unsolved", "未解").replace("Hours", "小时级").replace("Seconds", "秒级")
+      .replace("Cracked", "已解").replace("Speedup", "加速").replace("Key #", "编号 ");
+  }
+
   registerCanvas("vis-ai-01", function (t, now, pal) {
     var ctx = t.ctx, w = t.w, h = t.h;
     var m = springStep(t.mS, visModes.a1, 0.12, 0.78);
-    var mCl = clamp(m, 0, 1);
+    // Fade through a clear frame so different equations never print on top of one another.
+    var mCl = smoothstep(.5, .98, m);
     var isRouteA = m >= 0.5;
 
     ctx.fillStyle = pal.figBg;
     ctx.fillRect(0, 0, w, h);
 
-    var barH = 38;
+    var barH = 44;
     var stageH = h - barH;
-    var stacked = w < 720;
+    var stacked = w < 820;
 
     /* Subtle drafting backdrop grid */
     ctx.save();
     ctx.strokeStyle = pal.rule;
-    ctx.globalAlpha = 0.40;
+    ctx.globalAlpha = 0.17;
     ctx.lineWidth = 1;
     var gStep = 28;
     ctx.beginPath();
@@ -4672,20 +4644,21 @@
     /* 3-zone widescreen layout vs 2-tier mobile layout */
     var z1End = stacked ? Math.round(w * 0.50) : Math.round(w * 0.315);
     var z2End = stacked ? w : Math.round(w * 0.625);
-    var topStageH = stacked ? Math.round(stageH * 0.48) : stageH;
+    // The two top panels need room for their captions even on a tablet.
+    var topStageH = stacked ? 216 : stageH;
     var z3W = w - z2End;
-    var showHud = !stacked && z3W >= 340;
+    var showHud = stacked ? w >= 510 : z3W >= 340;
     var hudW = showHud ? clamp(Math.round(z3W * 0.33), 120, 144) : 0;
 
     var waferR = stacked
       ? Math.min(w * 0.33, (stageH - topStageH) * 0.415)
       : Math.min(showHud ? (z3W - hudW - 38) * 0.49 : z3W * 0.43, stageH * 0.41);
     var wCx = stacked
-      ? w * 0.50
+      ? (showHud ? w * .34 : w * .50)
       : (showHud ? z2End + 16 + waferR : z2End + z3W * 0.50);
     var wCy = stacked
       ? topStageH + (stageH - topStageH) * 0.535
-      : stageH * 0.54;
+      : stageH * 0.52;
 
     var pitch = (waferR * 1.62) / 11.4;
     var dieSz = Math.max(6.0, pitch - 2.1);
@@ -4716,10 +4689,11 @@
       ? hoveredIdx
       : (now < waferState.pinnedUntil
           ? waferState.pinnedIdx
-          : cycList[Math.floor(now * 0.30) % cycList.length]);
+          : cycList[Math.floor(now / 4.5) % cycList.length]);
     var sel = t.dies[activeIdx] || t.dies[isRouteA ? 38 : 36];
     if (t.lastSyncedDie !== activeIdx) {
       t.lastSyncedDie = activeIdx;
+      t.changedAt = now;
       syncWaferJumpPills(activeIdx);
     }
     var accent = sel.route === "B" ? pal.blue : (sel.fb ? pal.gold : pal.teal);
@@ -4776,18 +4750,19 @@
     if (mCl > 0.02) {
       ctx.save();
       ctx.globalAlpha = mCl;
+      ctx.translate(0, (1 - mCl) * 4);
 
       /* --- Zone 1: H_pub = [H_A | H_Abar] Primal Shortening --- */
       drawMathRuns(
         ctx,
         [
-          { t: stacked ? "1. " : "1. Shorten " },
+          { t: stacked && w < 410 ? "1. " : figText("1. Shorten ", "1. 缩短 ") },
           { t: "H", i: true }, { t: "pub", sub: true },
           { t: " → " },
           { t: "H", i: true }, { t: "A", sub: true, i: true }
         ],
         z1Pad, stacked ? 20 : 24,
-        { size: stacked ? 12 : 13, color: pal.fg, weight: "620", maxWidth: z1W, minSize: 10.5 }
+        { size: stacked ? 13 : 14, color: pal.fg, weight: "610", maxWidth: z1W, minSize: 12 }
       );
 
       var mRows = stacked ? 6 : 8;
@@ -4997,14 +4972,14 @@
       drawMathRuns(
         ctx,
         [
-          { t: stacked ? "2. [" : "2. [" },
+          { t: "2. [" },
           { t: "I", i: true }, { t: "d", sub: true, i: true },
           { t: " | " },
           { t: "P", i: true },
-          { t: stacked ? "] Lift" : "] Linear Lift" }
+          { t: stacked ? figText("] Lift", "] 提升") : figText("] Linear lift", "] 线性提升") }
         ],
         z2X0 + z2PadX, stacked ? 22 : 24,
-        { size: stacked ? 12 : 13, color: pal.fg, weight: "620", maxWidth: z2W - z2PadX * 2, minSize: 10.5 }
+        { size: stacked ? 13 : 14, color: pal.fg, weight: "610", maxWidth: z2W - z2PadX * 2, minSize: 12 }
       );
 
       /* Smooth raised-cosine 3-step phase: 0=alpha^T L_{R,J}=0 -> z, 1=diag(u), 2=L K^T=0 */
@@ -5041,7 +5016,7 @@
       var lSz = stacked ? Math.min(z2W - 56, 94) : 148;
       var lCell = lSz / lN;
       var lX = Math.round(z2Cx - lSz * 0.5 + (stacked ? 0 : 2));
-      var lY = stacked ? 44 : 86;
+      var lY = stacked ? 50 : 86;
 
       drawBadge(lX, lY, lSz, lSz, pal.fg, pal.cardBg, pal.ruleStrong, 5);
 
@@ -5148,7 +5123,7 @@
           { txt: "③ Kᵀ → α", col: pal.teal, soft: pal.tealSoft, w: wStep2 }
         ];
         var pGap = 6;
-        var pTotW = 248;
+        var pTotW = Math.min(z2W - 18, 252);
         var pOneW = (pTotW - pGap * 2) / 3;
         var pX0 = z2Cx - pTotW * 0.5;
         var pY0 = 250;
@@ -5164,12 +5139,12 @@
           ctx.fillText(pObj.txt, pxI + pOneW * 0.5, pY0 + 13);
         }
         ctx.textBaseline = "alphabetic";
-        drawMathRuns(ctx, [{ t: "No Gröbner  ·  " }, { t: "v", i: true }, { t: "1,j", sub: true }, { t: " / " }, { t: "v", i: true }, { t: "0,j", sub: true }, { t: " → all n" }], z2Cx, 297, {
-          size: 12, color: pal.muted, weight: "560", align: "center"
+        drawMathRuns(ctx, [{ t: figText("No Gröbner  ·  ", "无需 Gröbner  ·  ") }, { t: "v", i: true }, { t: "1,j", sub: true }, { t: " / " }, { t: "v", i: true }, { t: "0,j", sub: true }, { t: figText(" → all n", " → 全部 n 项") }], z2Cx, 297, {
+          size: 12.5, color: pal.fgSoft, weight: "520", align: "center", maxWidth: z2W - 20, minSize: 11.5
         });
       } else {
         drawMathRuns(ctx, [{ t: "v", i: true }, { t: "1,j", sub: true }, { t: " / " }, { t: "v", i: true }, { t: "0,j", sub: true }, { t: " → L" }], z2Cx, topStageH - 12, {
-          size: 11, color: pal.teal, weight: "600", align: "center"
+          size: 12.5, color: pal.teal, weight: "600", align: "center"
         });
       }
 
@@ -5181,21 +5156,22 @@
     /* =====================================================================
        ROUTE B LAYER (m -> 0): Shortened Dual D_short + Frobenius Orbit HOVER
        ===================================================================== */
-    var bAlpha = 1 - mCl;
+    var bAlpha = 1 - smoothstep(.02, .5, m);
     if (bAlpha > 0.02) {
       ctx.save();
       ctx.globalAlpha = bAlpha;
+      ctx.translate(0, (1 - bAlpha) * 4);
 
       /* --- Zone 1: Shortened Dual D_short (s* = 36, p_HOV = 3) --- */
       drawMathRuns(
         ctx,
         [
-          { t: stacked ? "1. " : "1. Dual " },
+          { t: stacked && w < 410 ? "1. " : figText("1. Dual ", "1. 对偶码 ") },
           { t: "D", i: true }, { t: "short", sub: true },
           { t: " (s* = 36)" }
         ],
         z1Pad, stacked ? 20 : 24,
-        { size: stacked ? 12 : 13, color: pal.fg, weight: "620", maxWidth: z1W, minSize: 10.5 }
+        { size: stacked ? 13 : 14, color: pal.fg, weight: "610", maxWidth: z1W, minSize: 12 }
       );
 
       var dRows = stacked ? 6 : 9;
@@ -5222,10 +5198,10 @@
         }
       }
       ctx.globalAlpha = bAlpha;
-      drawMathRuns(ctx, [{ t: "κ = 74 active (mt = 110)" }], z1Cx, dy0 - 9, {
+      drawMathRuns(ctx, [{ t: figText("κ = 74 active (mt = 110)", "保留 κ = 74（mt = 110）") }], z1Cx, dy0 - 9, {
         size: stacked ? 10.5 : 11.5, color: pal.blue, weight: "600", align: "center"
       });
-      drawMathRuns(ctx, [{ t: "s* = 36 shortened" }], z1Cx, dy0 + dmH + 14, {
+      drawMathRuns(ctx, [{ t: figText("s* = 36 shortened", "缩短 s* = 36") }], z1Cx, dy0 + dmH + 14, {
         size: stacked ? 10 : 11.5, color: pal.muted, weight: "540", align: "center"
       });
 
@@ -5237,11 +5213,11 @@
         ctx.font = "560 12px " + SANS;
         ctx.textAlign = "left";
         ctx.fillStyle = pal.fgSoft;
-        ctx.fillText("Eβ kernel blocks", ebX, ebY);
+        ctx.fillText(figText("Eβ kernel blocks", "Eβ 核块"), ebX, ebY);
         ctx.font = "650 12.5px " + MONO;
         ctx.textAlign = "right";
         ctx.fillStyle = pal.blue;
-        ctx.fillText("650 → 1-2", ebX + ebW, ebY);
+        ctx.fillText("650 → 1–2", ebX + ebW, ebY);
 
         ctx.fillStyle = pal.ghost;
         rRect(ctx, ebX, ebY + 8, ebW, 8.5, 4);
@@ -5252,7 +5228,7 @@
         ctx.font = "520 11.5px " + MONO;
         ctx.textAlign = "left";
         ctx.fillStyle = pal.muted;
-        ctx.fillText("Incremental stabilize · 0.18 s", ebX, ebY + 30);
+        ctx.fillText(figText("Stabilization · 0.18 s", "稳定化 · 0.18 秒"), ebX, ebY + 32);
       }
 
       /* HOV identity card */
@@ -5273,7 +5249,7 @@
 
       /* --- Zone 2: Frobenius Orbit Selector (10 nodes, ONLY h_0 checked!) --- */
       drawMathRuns(ctx, [{ t: "2. Frobenius HOVER" }], z2X0 + (stacked ? 10 : 18), stacked ? 22 : 24, {
-        size: stacked ? 12 : 13, color: pal.blue, weight: "620"
+        size: stacked ? 13 : 14, color: pal.fg, weight: "610", maxWidth: z2W - 18, minSize: 12
       });
 
       var rotR = stacked ? Math.min(z2W * 0.34, topStageH * 0.295) : 78;
@@ -5374,7 +5350,7 @@
         ctx.font = "540 12px " + SANS;
         ctx.textAlign = "center";
         ctx.fillStyle = pal.muted;
-        ctx.fillText("1 / 10 rank checks · 450-coord lift", z2Cx, 297);
+        ctx.fillText(figText("1 / 10 rank checks · 450 coordinates", "秩检验 1 / 10 · 450 个坐标"), z2Cx, 297, z2W - 20);
       } else {
         drawMathRuns(ctx, [{ t: "rank Cat(h₀) = 9" }], z2Cx, topStageH - 12, {
           size: 11, color: pal.gold, weight: "620", align: "center"
@@ -5390,10 +5366,10 @@
        ZONE 3: 94-DIE TRACK-2 GOPPA WAFER (89 ROUTE A + 5 ROUTE B) + HUD
        ===================================================================== */
     if (!stacked) {
-      ctx.font = "620 13px " + SANS;
+      ctx.font = "610 14px " + SANS;
       ctx.textAlign = "center";
       ctx.fillStyle = pal.fg;
-      ctx.fillText("3. 94-Die Track-2 Wafer", wCx, 24);
+      ctx.fillText(figText("3. Track 2 · 94 tiles", "3. 赛道 2 · 94 个方格"), wCx, 24);
     }
 
     ctx.save();
@@ -5529,16 +5505,18 @@
     }
 
     /* Spring-interpolated coupling comet beam: Zone 2 -> active wafer die */
-    if (!t.beamXS) {
+    if (!t.beamXS || t.beamWidth !== w || t.beamHeight !== h) {
+      t.beamWidth = w;
+      t.beamHeight = h;
       t.beamXS = { x: actDieX, v: 0 };
       t.beamYS = { x: actDieY, v: 0 };
     }
-    var smDieX = critSpring(t.beamXS, actDieX, 11.0);
-    var smDieY = critSpring(t.beamYS, actDieY, 11.0);
-    var cpx = (z2EmitX + smDieX) * 0.5;
-    var cpy = stacked ? (z2EmitY + smDieY) * 0.5 : Math.min(z2EmitY, smDieY) - 24;
+    var smDieX = critSpring(t.beamXS, actDieX, 13);
+    var smDieY = critSpring(t.beamYS, actDieY, 13);
+    var cpx = stacked ? smDieX : (z2EmitX + smDieX) * 0.5;
+    var cpy = stacked ? topStageH + 10 : Math.min(z2EmitY, smDieY) - 24;
     ctx.save();
-    ctx.globalAlpha = 0.42;
+    ctx.globalAlpha = 0.32;
     ctx.strokeStyle = accent;
     ctx.lineWidth = 1.5;
     ctx.setLineDash([4.5, 3.5]);
@@ -5548,30 +5526,34 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    var pPh = ((now - waferState.pulseStart) * 0.62 + 100) % 1;
-    for (var tr = 5; tr >= 0; tr--) {
-      var tPh = clamp(pPh - tr * 0.024, 0, 1);
-      var inv = 1 - tPh;
-      var lx = inv * inv * z2EmitX + 2 * inv * tPh * cpx + tPh * tPh * smDieX;
-      var ly = inv * inv * z2EmitY + 2 * inv * tPh * cpy + tPh * tPh * smDieY;
-      ctx.globalAlpha = (1 - tr / 6) * (tr === 0 ? 1 : 0.45);
-      ctx.fillStyle = tr === 0 ? pal.fg : accent;
-      ctx.beginPath();
-      ctx.arc(lx, ly, tr === 0 ? 3.8 : (3.2 - tr * 0.35), 0, Math.PI * 2);
-      ctx.fill();
+    // A single tapered trail with a quiet interval between passes.
+    var phase = ((now - t.changedAt) / 2.25) % 1;
+    var head = smoothstep(0.04, 0.85, phase);
+    var fade = smoothstep(0, 0.13, phase) * (1 - smoothstep(.73, .94, phase));
+    for (var tail = 9; tail >= 0; tail--) {
+      var u = Math.max(0, head - tail * .013), v = 1 - u;
+      var lx = v * v * z2EmitX + 2 * v * u * cpx + u * u * smDieX;
+      var ly = v * v * z2EmitY + 2 * v * u * cpy + u * u * smDieY;
+      ctx.globalAlpha = fade * Math.pow(1 - tail / 10, 2);
+      accentDot(ctx, lx, ly, tail ? 2 - tail * .16 : 3, tail ? accent : pal.fg, .1);
     }
+    var age = clamp((now - t.changedAt - 1.68) / .78, 0, 1);
+    ctx.globalAlpha = Math.sin(Math.PI * age) * .7;
+    ctx.beginPath();
+    ctx.arc(actDieX, actDieY, dieSz * (.6 + easeOutCubic(age) * .9), 0, Math.PI * 2);
+    ctx.stroke();
     ctx.restore();
 
     /* Right-side Die Telemetry HUD card */
     if (showHud) {
-      var hudX = Math.round(wCx + waferR + 15);
-      var hudWAct = w - hudX - 14;
-      var hudY = 40;
-      var hudH = stageH - 56;
+      var hudX = stacked ? Math.round(w * .64) : Math.round(wCx + waferR + 15);
+      var hudWAct = stacked ? Math.min(174, w - hudX - 20) : w - hudX - 14;
+      var hudY = stacked ? topStageH + 14 : 40;
+      var hudH = stageH - hudY - 16;
       if (hudWAct >= 110 && hudH >= 165) {
         var hudCx = hudX + hudWAct * 0.5;
         ctx.save();
-        drawBadge(hudX, hudY, hudWAct, hudH, pal.fg, pal.cardBg, accent, 8);
+        drawBadge(hudX, hudY, hudWAct, hudH, pal.fg, pal.cardBg, pal.ruleMid, 10);
         ctx.fillStyle = accentSoft;
         rRect(ctx, hudX + 1, hudY + 1, hudWAct - 2, 46, 7);
         ctx.fill();
@@ -5583,26 +5565,22 @@
 
         ctx.font = "560 12px " + MONO;
         ctx.fillStyle = accent;
-        ctx.fillText("λ=" + sel.lam + " · " + (sel.route === "B" ? "Route B" : "Route A"), hudCx, hudY + 39);
-
-        ctx.font = "520 12px " + SANS;
-        ctx.fillStyle = pal.muted;
-        ctx.fillText("Prior", hudCx, hudY + 72);
-        ctx.font = "600 12.5px " + MONO;
-        ctx.fillStyle = sel.fb ? pal.rose : pal.fgSoft;
-        ctx.fillText(sel.priorShort, hudCx, hudY + 91);
-
-        ctx.font = "520 12px " + SANS;
-        ctx.fillStyle = pal.muted;
-        ctx.fillText("Ours", hudCx, hudY + 121);
-        ctx.font = "630 12.5px " + MONO;
+        ctx.fillText("λ=" + sel.lam + "  ·  " + sel.route, hudCx, hudY + 39);
+        var spacing = hudH > 230 ? 59 : 47;
+        ctx.font = "510 13px " + SANS;
+        ctx.fillStyle = pal.fgSoft;
+        ctx.fillText(figText("Previous", "此前"), hudCx, hudY + 70);
+        ctx.fillText(figText("Ours", "本文"), hudCx, hudY + 70 + spacing);
+        ctx.font = "550 14px " + MONO;
+        ctx.fillStyle = pal.fgSoft;
+        ctx.fillText(tileText(sel.priorShort), hudCx, hudY + 91, hudWAct - 12);
+        ctx.font = "650 16px " + MONO;
         ctx.fillStyle = accent;
-        ctx.fillText(sel.hudOurs, hudCx, hudY + 140);
-
-        if (sel.paramsShort) {
+        ctx.fillText(tileText(sel.hudOurs), hudCx, hudY + 91 + spacing, hudWAct - 12);
+        if (sel.paramsShort && hudH > 230) {
           ctx.font = "500 11px " + MONO;
           ctx.fillStyle = pal.muted;
-          ctx.fillText(sel.paramsShort, hudCx, hudY + 170);
+          ctx.fillText(sel.paramsShort, hudCx, hudY + 183);
         }
 
         var gainY = hudY + hudH - 36;
@@ -5610,7 +5588,7 @@
         ctx.font = "640 12px " + SANS;
         ctx.fillStyle = accent;
         ctx.textAlign = "center";
-        ctx.fillText(sel.hudBadge, hudCx, gainY + 16.5);
+        ctx.fillText(tileText(sel.hudBadge), hudCx, gainY + 16.5, hudWAct - 26);
         ctx.restore();
       }
     }
@@ -5625,27 +5603,11 @@
     ctx.lineTo(w, stageH);
     ctx.stroke();
 
-    ctx.fillStyle = accent;
-    ctx.beginPath();
-    ctx.arc(17, stageH + 19, 4.0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.font = "580 12.5px " + SANS;
-    ctx.textAlign = "left";
-    ctx.fillStyle = pal.fgSoft;
-    ctx.fillText(w < 600 ? sel.compactLabel : sel.label, 28, stageH + 23.5);
-
-    if (w >= 860) {
-      ctx.font = "520 12px " + SANS;
-      ctx.textAlign = "right";
-      ctx.fillStyle = pal.muted;
-      ctx.fillText(
-        isRouteA
-          ? "89 Route A (Teal/Gold) · 5 Route B (Blue ◆) · Click any die"
-          : "5 / 94 Route B · (m,t) = (10,11) · Click any die",
-        w - 16, stageH + 23.5
-      );
-    }
+    ctx.textBaseline = "alphabetic";
+    accentDot(ctx, 18, stageH + 22, 3.2, accent, .12);
+    var caption = showHud ? sel.dieTitle + "  ·  " + figText("Route ", "路线 ") + sel.route : tileText(sel.compactLabel);
+    var note = showHud || w >= 410 ? figText("Select a tile", "点选方格") : "";
+    figureLine(ctx, 32, stageH + 27, w - 48, caption, sel.dieTitle, note, pal.fg, pal.fgSoft, 13);
   }, function (t) {
     t.mS = { x: 1, v: 0 };
     t.gBits = [];
@@ -5792,16 +5754,16 @@
     ctx.fillStyle = pal.figBg;
     ctx.fillRect(0, 0, w, h);
 
-    var barH = 36;
+    var barH = 44;
     var stageH = h - barH;
 
-    /* Strict >= 16px left padding so blocks NEVER clip */
-    var padX = w >= 760 ? 28 : 18;
-    var bw = clamp(Math.round(w >= 760 ? w * 0.25 : w * 0.325), 132, 248);
-    var bx = Math.round(w >= 760 ? (w - bw) * 0.50 : w * 0.355);
+    // Keep the two moving markers clear of the stationary labels.
+    var padX = w >= 760 ? Math.round(w * .055) : w < 460 ? 10 : 20;
+    var bw = clamp(Math.round(w * .30), w < 338 ? 106 : 118, 246);
+    var bx = Math.round((w - bw) / 2);
     var bxEnd = bx + bw;
-    var by = 34;
-    var bh = stageH - 46;
+    var by = 36;
+    var bh = stageH - 54;
     var cx = bx + bw * 0.5;
 
     var yQ1 = Math.round(by + bh * 0.21);
@@ -5817,11 +5779,12 @@
     function drawLabeledBlock(x, y, bwBlk, bhBlk, fill, stroke, txt, txtColor, glowAlpha) {
       ctx.save();
       if (glowAlpha && glowAlpha > 0.01) {
-        ctx.globalAlpha = glowAlpha * 0.35;
+        ctx.save();
+        ctx.globalAlpha *= glowAlpha * .20;
         ctx.fillStyle = stroke;
         rRect(ctx, x - 3, y - 3, bwBlk + 6, bhBlk + 6, 5.5);
         ctx.fill();
-        ctx.globalAlpha = 1;
+        ctx.restore();
       }
       ctx.fillStyle = fill;
       rRect(ctx, x, y, bwBlk, bhBlk, 4);
@@ -5836,7 +5799,7 @@
         ctx.textBaseline = "middle";
         ctx.fillStyle = txtColor || stroke;
         ctx.fillText(txt, x + bwBlk * 0.5, y + bhBlk * 0.5 + 0.5);
-      } else {
+      } else if (bwBlk >= 11) {
         ctx.strokeStyle = stroke;
         ctx.lineWidth = 1.15;
         ctx.beginPath();
@@ -5849,31 +5812,26 @@
       ctx.restore();
     }
 
-    /* Smooth 4.6s causal cycle:
-       0.00..0.32: Clones detach from Query 1 & Query 2 -> enter GF(2^128) bridge
-       0.28..0.56: +ΔY/-ΔY and +ΔW/-ΔW swell smoothly & annihilate to 0 (zero 1-frame pop!)
-       0.54..0.92: 4-block Forged Msg #3 + Valid Tag glides to SUPERCOP Verifier Gate ✓ */
-    var cyc = (now / 4.6) % 1;
+    // Hold at the edges of each loop.
+    var cyc = clamp(((now / 6.5) % 1 - .05) / .89, 0, 1);
     var glideT = clamp(cyc / 0.32, 0, 1);
-    var glideEase = easeInOutCubic(glideT);
+    var glideEase = smoothstep(0, 1, glideT);
     var cancelT = clamp((cyc - 0.28) / 0.28, 0, 1);
     var sparkT = clamp((cyc - 0.50) / 0.26, 0, 1);
 
-    /* Left Query 1 & Query 2 tracks (fully inside [padX, bx - 16]) */
-    var leftSpan = Math.max(82, bx - padX - 18);
-    var blkGap = 8;
-    var blkW = clamp(Math.floor((leftSpan - blkGap - 6) / 2), 34, 52);
+    var blkGap = w < 460 ? 5 : 8;
+    var blkW = clamp(Math.floor((bx - padX - blkGap - 32) / 2), 24, 54);
     var blkH = 26;
     var blk1X = padX;
     var blk2X = padX + blkW + blkGap;
-    var railStart = padX + blkW * 0.5;
     var portY1 = yOut - 26;
     var portY2 = yOut + 26;
     var cpX = (blk2X + blkW + bx) * 0.5;
 
     /* Guide rails from Query 1 & Query 2 into the Cross-IV Bridge */
     ctx.save();
-    ctx.lineWidth = hoverZone === 1 ? 2.1 : 1.55;
+    ctx.globalAlpha = hoverZone === 1 ? .9 : .52;
+    ctx.lineWidth = hoverZone === 1 ? 2 : 1.4;
     ctx.strokeStyle = pal.blue;
     ctx.beginPath();
     ctx.moveTo(blk1X + blkW, yQ1);
@@ -5892,42 +5850,42 @@
     ctx.restore();
 
     /* Stationary source prefix & suffix blocks */
-    var detachFlash = (cyc < 0.14) ? (1 - cyc / 0.14) : 0;
+    var detachFlash = smoothstep(0, .05, cyc) * (1 - smoothstep(.05, .16, cyc));
     drawLabeledBlock(blk1X, yQ1 - blkH * 0.5, blkW, blkH, pal.cardBg, pal.blue, blkW >= 42 ? "C₁,₁" : "C₁", pal.blue, 0);
     drawLabeledBlock(blk2X, yQ1 - blkH * 0.5, blkW, blkH, pal.blueSoft, pal.blue, blkW >= 42 ? "C₁,₂" : "C₂", pal.blue, detachFlash);
 
     drawLabeledBlock(blk1X, yQ2 - blkH * 0.5, blkW, blkH, pal.cardBg, pal.gold, blkW >= 42 ? "C₂,₃" : "C₃", pal.gold, 0);
     drawLabeledBlock(blk2X, yQ2 - blkH * 0.5, blkW, blkH, pal.goldSoft, pal.gold, blkW >= 42 ? "C₂,₄" : "C₄", pal.gold, detachFlash);
 
-    /* Query labels & differential carry tags (>= 13px) */
-    ctx.font = "600 13px " + SANS;
+    ctx.font = "600 " + (w < 460 ? 13 : 14) + "px " + SANS;
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "left";
     ctx.fillStyle = pal.blue;
-    ctx.fillText("Query 1 · IV₁", padX, 23);
+    ctx.fillText(figText("Query 1 · IV₁", "查询 1 · IV₁"), padX, yQ1 - 25, bx - padX - 5);
     ctx.fillStyle = pal.gold;
-    ctx.fillText("Query 2 · IV₂", padX, yQ2 - 21);
+    ctx.fillText(figText("Query 2 · IV₂", "查询 2 · IV₂"), padX, yQ2 - 25, bx - padX - 5);
 
     ctx.font = "540 13px " + MONO;
     ctx.fillStyle = pal.fgSoft;
     ctx.fillText("+ΔY, +ΔW", padX, yQ1 + 29);
     ctx.fillText("-ΔY, -ΔW", padX, yQ2 + 29);
 
-    /* Detaching physical block clones gliding into the Cross-IV Bridge */
-    if (cyc < 0.37) {
-      var uG = glideEase;
-      var invG = 1 - uG;
-      var sX = blk2X + blkW + 13;
-      var eX = bx + 16;
-      var clone1X = invG * invG * invG * sX + 3 * invG * invG * uG * (cpX + 4) + 3 * invG * uG * uG * (cpX - 2) + uG * uG * uG * eX;
-      var clone1Y = invG * invG * invG * yQ1 + 3 * invG * invG * uG * yQ1 + 3 * invG * uG * uG * portY1 + uG * uG * uG * portY1;
-      var clone2Y = invG * invG * invG * yQ2 + 3 * invG * invG * uG * yQ2 + 3 * invG * uG * uG * portY2 + uG * uG * uG * portY2;
-      var cloneAlpha = smoothstep(0.0, 0.06, cyc) * (1 - smoothstep(0.28, 0.37, cyc));
-
+    // Draw on the rails themselves. No duplicate block obscures the labels.
+    if (cyc < .36) {
+      var strength = smoothstep(0, .06, cyc) * (1 - smoothstep(.26, .36, cyc));
+      var startX = blk2X + blkW;
+      var inset = Math.min(7 / (bx - startX), .23);
       ctx.save();
-      ctx.globalAlpha = cloneAlpha;
-      drawLabeledBlock(clone1X - 13, clone1Y - 10, 26, 20, pal.blueSoft, pal.blue, null, pal.blue, 0.8);
-      drawLabeledBlock(clone1X - 13, clone2Y - 10, 26, 20, pal.goldSoft, pal.gold, null, pal.gold, 0.8);
+      for (var trail = 4; trail >= 0; trail--) {
+        var u = lerp(inset, 1 - inset, Math.max(0, glideEase - trail * .036));
+        var v = 1 - u;
+        var px = v*v*v*startX + 3*v*v*u*(cpX + 4) + 3*v*u*u*(cpX - 2) + u*u*u*bx;
+        var blend = u * u * (3 - 2 * u);
+        var radius = trail ? 3 - .43 * trail : 4;
+        ctx.globalAlpha = strength * (1 - trail * .2);
+        accentDot(ctx, px, lerp(yQ1, portY1, blend), radius, pal.blue, .14);
+        accentDot(ctx, px, lerp(yQ2, portY2, blend), radius, pal.gold, .14);
+      }
       ctx.restore();
     }
 
@@ -5938,9 +5896,9 @@
       drawMathRuns(ctx, [
         { t: "GF(2" },
         { t: "128", sup: true },
-        { t: ") Splice Bridge" }
+        { t: figText(" Splice Bridge", " 拼接桥") }
       ], cx, 23, {
-        size: 13,
+        size: 14,
         color: pal.fg,
         weight: "600",
         align: "center",
@@ -5952,14 +5910,14 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = pal.fg;
-      ctx.fillText(w < 430 ? "Bridge" : "Cross-IV Bridge", cx, 23);
+      ctx.fillText(w < 430 ? figText("Bridge", "拼接桥") : figText("Cross-IV Bridge", "跨 IV 拼接桥"), cx, 23);
     }
 
     ctx.fillStyle = pal.cardBg;
     rRect(ctx, bx, by, bw, bh, 8);
     ctx.fill();
-    ctx.strokeStyle = hoverZone === 2 ? pal.fg : (spliced ? pal.teal : pal.rose);
-    ctx.lineWidth = hoverZone === 2 ? 2.1 : 1.6;
+    ctx.strokeStyle = hoverZone === 2 ? (spliced ? pal.teal : pal.rose) : pal.rule;
+    ctx.lineWidth = hoverZone === 2 ? 1.7 : 1.2;
     ctx.stroke();
 
     /* Input & output port pins on bridge housing */
@@ -5970,7 +5928,7 @@
     ctx.fillStyle = spliced ? pal.ok : pal.rose;
     ctx.beginPath(); ctx.arc(bxEnd, yOut, 3.4, 0, Math.PI * 2); ctx.fill();
 
-    var gPad = 12;
+    var gPad = bw < 120 ? 9 : 12;
     var gw = bw - gPad * 2;
     var resid = 1 - m;
     var converge = spliced ? easeInOutCubic(cancelT) : 0;
@@ -5978,11 +5936,11 @@
     var bridgeEnv = 0.08 + 0.92 * smoothstep(0.10, 0.28, cyc) * (1 - smoothstep(0.60, 0.78, cyc));
 
     /* Upper Chamber: ρ-state mix (+ΔY cancels -ΔY -> 0) */
-    var gy1 = by + 35;
+    var gy1 = Math.round(by + bh * .25) - 5;
     ctx.font = "600 13px " + MONO;
     ctx.textAlign = "center";
     ctx.fillStyle = spliced ? pal.ok : pal.rose;
-    ctx.fillText(spliced ? "ΔY → 0" : "ΔY ≠ 0", cx, by + 23);
+    ctx.fillText(spliced ? "ΔY → 0" : "ΔY ≠ 0", cx, gy1 - 13);
 
     rRect(ctx, bx + gPad, gy1, gw, 10, 5);
     ctx.fillStyle = pal.ghost;
@@ -6025,10 +5983,10 @@
 
     ctx.font = "520 13px " + SANS;
     ctx.fillStyle = pal.muted;
-    ctx.fillText("ρ-state mix", cx, gy1 + 27);
+    ctx.fillText(figText("ρ-state mix", "ρ 状态混合"), cx, gy1 + 31);
 
     /* Chamber divider */
-    var midDivY = by + bh * 0.51;
+    var midDivY = yOut;
     ctx.strokeStyle = pal.rule;
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -6037,10 +5995,10 @@
     ctx.stroke();
 
     /* Lower Chamber: GF(2^128) Checksum Lock (+ΔW cancels -ΔW -> ΔW = 0) */
-    var gy2 = Math.round(midDivY + 33);
+    var gy2 = Math.round(by + bh * .75) - 5;
     ctx.font = "600 13px " + MONO;
     ctx.fillStyle = spliced ? pal.ok : pal.rose;
-    ctx.fillText(spliced ? "ΔW = 0 ✓" : "ΔW ≠ 0 ✕", cx, Math.round(midDivY + 21));
+    ctx.fillText(spliced ? "ΔW = 0" : "ΔW ≠ 0", cx, gy2 - 13);
 
     rRect(ctx, bx + gPad, gy2, gw, 10, 5);
     ctx.fillStyle = pal.ghost;
@@ -6064,11 +6022,11 @@
         ctx.globalAlpha = (1 - sparkT) * 0.92;
         ctx.lineWidth = 1.7;
         ctx.beginPath();
-        ctx.arc(cx, gy2 + 5, 4 + sparkT * 15, 0, Math.PI * 2);
+        ctx.arc(cx, gy2 + 5, 4 + sparkT * 10, 0, Math.PI * 2);
         ctx.stroke();
         for (var spk = 0; spk < 6; spk++) {
           var sa = spk * (Math.PI / 3) + 0.25;
-          var sr = 5 + sparkT * 16;
+          var sr = 5 + sparkT * 11;
           ctx.beginPath();
           ctx.arc(cx + Math.cos(sa) * sr, gy2 + 5 + Math.sin(sa) * sr, 1.9 * (1 - sparkT * 0.5), 0, Math.PI * 2);
           ctx.fill();
@@ -6076,7 +6034,7 @@
         ctx.restore();
       }
     } else {
-      var jitter = Math.sin(now * 16) * 2.5 * resid;
+      var jitter = Math.sin(now * 7) * 1.6 * resid;
       var cW = gw * 0.58;
       rRect(ctx, cx - cW * 0.5 + jitter, gy2 + 1, cW, 8, 3.5);
       ctx.fillStyle = pal.rose;
@@ -6090,33 +6048,36 @@
 
     ctx.font = "520 13px " + SANS;
     ctx.fillStyle = pal.muted;
-    ctx.fillText("GF checksum", cx, gy2 + 27);
+    ctx.fillText(figText("GF checksum", "GF 校验和"), cx, gy2 + 31);
 
     /* =====================================================================
        RIGHT: LOCKED 4-BLOCK FORGED CIPHERTEXT + VALID TAG #3
        ===================================================================== */
-    var xGate = w - 26;
-    ctx.font = "600 " + (w < 430 ? "12px " : "13px ") + SANS;
+    var xGate = w - Math.max(26, padX + 12);
+    ctx.font = "600 " + (w < 460 ? 13 : 14) + "px " + SANS;
     ctx.textAlign = "right";
-    ctx.fillStyle = spliced ? pal.ok : pal.rose;
-    ctx.fillText(w < 430 ? (spliced ? "Forged #3" : "Verifier") : (spliced ? "Forged Msg #3" : "Tag Verifier"), w - 16, 23);
+    ctx.fillStyle = pal.fg;
+    ctx.fillText(spliced ? figText("Message #3", "消息 #3") : figText("Verifier", "验证"), w - padX, yOut - 32, w - padX - bxEnd - 4);
 
+    ctx.save();
+    ctx.globalAlpha = hoverZone === 3 ? .85 : .50;
     ctx.strokeStyle = spliced ? pal.ok : pal.rose;
     ctx.lineWidth = hoverZone === 3 ? 2.2 : 1.65;
     ctx.beginPath();
     ctx.moveTo(bxEnd, yOut);
     ctx.lineTo(xGate - 12, yOut);
     ctx.stroke();
+    ctx.restore();
 
     /* 4-block Forged Ciphertext + Valid Tag packet ejecting right AFTER ΔY=ΔW=0 lock */
     var outSpan = Math.max(40, xGate - 16 - bxEnd);
     var outActive = cyc >= 0.50 && cyc <= 0.96;
     var outPh = outActive ? clamp((cyc - 0.50) / 0.44, 0, 1) : 0;
-    var pSlide = easeInOutCubic(clamp(outPh / 0.72, 0, 1));
+    var pSlide = smoothstep(0, .72, outPh);
     var pktFade = outActive
       ? smoothstep(0.0, 0.10, outPh) * (1 - smoothstep(0.84, 1.0, outPh))
       : 0;
-    var miniW = clamp(Math.floor((outSpan - 14) / 4.4), 8, 16);
+    var miniW = clamp(Math.floor((outSpan - 14) / 6), 6, 16);
     var miniGap = 2.5;
     var pktW = miniW * 4 + miniGap * 3;
     var travelMax = Math.max(4, outSpan - pktW - 4);
@@ -6153,27 +6114,36 @@
       ctx.restore();
     }
 
-    ctx.fillStyle = spliced ? pal.okSoft : pal.roseSoft;
+    // Keep the result legible throughout. Its colour comes up on arrival.
+    var arrival = t.paused || hoverZone === 3 ? 1 :
+      smoothstep(.73, .83, cyc) * (1 - smoothstep(.96, 1, cyc));
+    var resultColor = spliced ? pal.ok : pal.rose;
     ctx.beginPath();
     ctx.arc(xGate, yOut, 12, 0, Math.PI * 2);
+    ctx.fillStyle = pal.cardBg;
     ctx.fill();
-    ctx.strokeStyle = hoverZone === 3 ? pal.fg : (spliced ? pal.ok : pal.rose);
+    ctx.save();
+    ctx.globalAlpha = arrival;
+    ctx.fillStyle = spliced ? pal.okSoft : pal.roseSoft;
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = hoverZone === 3 ? pal.fg : (arrival > .45 ? resultColor : pal.ruleStrong);
     ctx.lineWidth = 1.8;
     ctx.stroke();
 
     ctx.font = "650 13.5px " + SANS;
     ctx.textAlign = "center";
-    ctx.fillStyle = spliced ? pal.ok : pal.rose;
+    ctx.fillStyle = arrival > .45 ? resultColor : pal.muted;
     ctx.fillText(spliced ? "✓" : "✕", xGate, yOut + 4.5);
 
     ctx.textAlign = "right";
     ctx.font = "600 13px " + SANS;
-    ctx.fillStyle = spliced ? pal.ok : pal.rose;
-    ctx.fillText(spliced ? "Tag Valid ✓" : "Tag Reject ✕", w - 16, yOut + 36);
+    ctx.fillStyle = arrival > .45 ? resultColor : pal.fgSoft;
+    ctx.fillText(spliced ? figText("Valid tag", "验证通过") : figText("Rejected", "验证失败"), w - padX, yOut + 36);
 
     ctx.font = "540 13px " + MONO;
     ctx.fillStyle = pal.fgSoft;
-    ctx.fillText(spliced ? "Prob = 1" : "MAC fail", w - 16, yOut + 55);
+    ctx.fillText(spliced ? figText("Prob. = 1", "概率 = 1") : figText("MAC fail", "MAC 错误"), w - padX, yOut + 56);
 
     /* Bottom telemetry bar */
     ctx.fillStyle = pal.cardBg;
@@ -6185,32 +6155,73 @@
     ctx.lineTo(w, stageH);
     ctx.stroke();
 
-    ctx.font = "560 13px " + SANS;
-    ctx.textAlign = "left";
-    if (hoverZone === 1) {
-      ctx.fillStyle = pal.blue;
-      ctx.fillText(w < 430 ? "2 Enc (IV₁ ≠ IV₂) · 0 Dec" : "2 Encryption queries (IV₁ ≠ IV₂) · 0 Decryption queries", 16, stageH + 22.5);
-    } else if (hoverZone === 2) {
-      ctx.fillStyle = pal.teal;
-      ctx.fillText(w < 430 ? "260-blk bridge cancels ΔY, ΔW" : "260-blk Cross-IV bridge cancels ΔY & ΔW algebraically", 16, stageH + 22.5);
-    } else if (hoverZone === 3) {
-      ctx.fillStyle = spliced ? pal.ok : pal.rose;
-      ctx.fillText(w < 430 ? (spliced ? "4-blk Msg #3 forged (Prob=1)" : "No bridge: ΔW ≠ 0 rejects") : (spliced ? "4-blk forged Msg #3 accepted with Prob = 1" : "Without bridge blocks, checksum ΔW ≠ 0 rejects"), 16, stageH + 22.5);
-    } else {
-      ctx.fillStyle = pal.fgSoft;
-      ctx.fillText("2 Enc · 0 Dec · Nonce-Respecting", 16, stageH + 22.5);
-      if (w >= 390) {
-        ctx.textAlign = "right";
-        ctx.fillStyle = spliced ? pal.ok : pal.rose;
-        ctx.fillText(spliced ? "SUPERCOP Verified ✓" : "Checksum Mismatch", w - 16, stageH + 22.5);
-      }
-    }
+    figureLine(ctx, 16, stageH + 27, w - 32,
+      figText("2 Enc · 0 Dec · Nonce-respecting", "2 次加密 · 0 次解密 · Nonce 不重复"),
+      figText("2 Enc · 0 Dec", "2 次加密 · 0 次解密"),
+      spliced ? figText("SUPERCOP verified", "SUPERCOP 已验证") : figText("Checksum mismatch", "校验不匹配"),
+      pal.fgSoft, spliced ? pal.ok : pal.rose, 13);
   }, function (t) {
     t.mS = { x: 1, v: 0 };
   });
 
-  // Never keep requesting frames for a closed drawer or an offscreen figure.
-  function needsFrame(task) { return task.visible && !task.drawerClosed; }
+  // The drawer animates from zero height. Use the full plate height, not
+  // the clipped height of an intermediate frame, to keep the artwork in view.
+  function revealFigure(plate, animate, preset) {
+    if (!plate) return;
+    var card = plate.closest(".kl-pub-acc");
+    var top = card.querySelector(".kl-pub-acc-row").getBoundingClientRect().bottom;
+    var inset = parseFloat(getComputedStyle(card).scrollMarginTop) || 80;
+    var overflow = top + plate.offsetHeight + 14 - window.innerHeight;
+    var delta = Math.min(top - inset, Math.max(0, overflow));
+    if (preset) {
+      // Scroll back just enough to see the drawing, keeping the selected
+      // preset on screen for the next comparison.
+      var canvasTop = plate.querySelector("canvas").getBoundingClientRect().top;
+      var room = window.innerHeight - preset.getBoundingClientRect().bottom - 12;
+      delta = -Math.max(0, Math.min(room, inset - canvasTop));
+    }
+    if (Math.abs(delta) > 1) {
+      window.scrollBy({ top: delta, behavior: animate && !reducedMotion.matches ? "smooth" : "instant" });
+    }
+  }
+
+  // Mode selectors and the drawing share a single clock. Reduced motion
+  // redraws only when a control, the pointer, or the viewport changes.
+  function observeFigure(task) {
+    var el = task.el;
+    var plate = el.closest(".kl-plate");
+    var tabs = plate.querySelector(".kl-plate-tabs");
+    var title = plate.querySelector(".kl-plate-id");
+    task.key = tabs.querySelector("[data-vis-target]").dataset.visTarget;
+    title.id = el.id + "-title";
+    plate.setAttribute("role", "group");
+    plate.setAttribute("aria-labelledby", title.id);
+    var observer = new ResizeObserver(function () {
+      sizeFigure(task);
+      syncLiquidGroup(tabs, true);
+    });
+    observer.observe(el);
+    observer.observe(tabs);
+
+    function redrawForInput() {
+      if (!task.paused) return;
+      task.dirty = true;
+      requestTick();
+    }
+    plate.closest(".kl-pub-acc-drawer").addEventListener("click", function (e) {
+      if (e.target.closest("[data-vis-target], .wafer-jump, canvas")) redrawForInput();
+    });
+    el.addEventListener("pointerdown", redrawForInput);
+    el.addEventListener("pointermove", redrawForInput);
+    el.addEventListener("pointerleave", redrawForInput);
+  }
+
+  function onScreen(task) {
+    return task.visible && !task.drawerClosed && task.w > 0 && task.h > 0;
+  }
+  function needsFrame(task) {
+    return onScreen(task) && (task.dirty || !task.paused);
+  }
   function requestTick() {
     if (!frameRequest && !document.hidden && canvasTasks.some(needsFrame)) {
       frameRequest = requestAnimationFrame(tick);
@@ -6218,24 +6229,40 @@
   }
   function tick(ts) {
     frameRequest = 0;
-    if (document.hidden || !canvasTasks.some(needsFrame)) return;
-    var now = ts * 0.001;
-    if (lastTickNow < 0) lastTickNow = now - 1 / 60;
-    frameDt = clamp(now - lastTickNow, 0.001, 0.05);
-    lastTickNow = now;
-    paintOpenCanvasesNow();
-    if (!reducedMotion.matches) requestTick();
+    if (document.hidden) return;
+    var pal = getPalette(isDarkTheme());
+    canvasTasks.forEach(function (task) {
+      if (!needsFrame(task)) return;
+      var delta = task.previous === null ? 0 : clamp((ts - task.previous) / 1000, 0, 0.05);
+      frameDt = task.paused ? 0 : delta;
+      task.previous = task.paused ? null : ts;
+      task.elapsed += frameDt;
+      snapMotion = task.paused;
+      task.dirty = false;
+      task.ctx.setTransform(task.el.width / task.w, 0, 0, task.el.height / task.h, 0, 0);
+      task.draw(task, task.elapsed, pal);
+      snapMotion = false;
+    });
+    requestTick();
   }
-  document.addEventListener("visibilitychange", requestTick);
-  reducedMotion.addEventListener("change", requestTick);
-  // Refresh static figures after user input when reduced motion is enabled.
-  ["click", "keydown", "pointermove", "kl-lang-change"].forEach(function (event) {
-    window.addEventListener(event, function () {
-      if (reducedMotion.matches && (event !== "pointermove" || document.querySelector(".kl-pub-acc-drawer:hover"))) requestTick();
-    }, { passive: true });
+  function refreshFigures() {
+    canvasTasks.forEach(function (task) { task.dirty = true; });
+    requestTick();
+  }
+  document.addEventListener("visibilitychange", function () {
+    canvasTasks.forEach(function (task) { task.previous = null; });
+    requestTick();
   });
-  new MutationObserver(requestTick).observe(document.body, {
-    attributes: true, attributeFilter: ["data-current-color-scheme"]
+  reducedMotion.addEventListener("change", function () {
+    canvasTasks.forEach(function (task) {
+      task.paused = reducedMotion.matches;
+      task.previous = null;
+    });
+    refreshFigures();
+  });
+  window.addEventListener("kl-lang-change", refreshFigures);
+  new MutationObserver(refreshFigures).observe(document.body, {
+    attributes: true, attributeFilter: ["data-current-color-scheme", "data-color-scheme"]
   });
 
   /* -----------------------------------------------------------------------
@@ -6249,6 +6276,9 @@
       var secClosed = !!(sec && sec.classList.contains("is-collapsed"));
       var accClosed = !!(acc && !acc.classList.contains("is-open"));
       t.drawerClosed = accClosed || secClosed;
+      if (t.drawerClosed) {
+        t.previous = null;
+      }
     }
     requestTick();
   }
@@ -6273,6 +6303,8 @@
     if (pList && !pList.querySelector(":scope > .kl-pub-list-drawer")) {
       var plDr = document.createElement("div");
       plDr.className = "kl-pub-list-drawer";
+      plDr.id = "pub-list-drawer";
+      pList.querySelector("#pub-list-toggle").setAttribute("aria-controls", plDr.id);
       var plIn = document.createElement("div");
       plIn.className = "kl-pub-list-inner";
       var rows = pList.querySelectorAll(":scope > .pub-item");
@@ -6301,23 +6333,13 @@
     }
   })();
 
-  function paintOpenCanvasesNow() {
-    var now = performance.now() * 0.001;
-    var pal = getPalette(isDarkTheme());
-    for (var i = 0; i < canvasTasks.length; i++) {
-      var task = canvasTasks[i];
-      if (!needsFrame(task)) continue;
-      if (resizeTask(task)) task.draw(task, now, pal);
-    }
-  }
-
   function kickCanvases() {
     syncDrawerCanvasSleep();
     requestAnimationFrame(function () { syncAllLiquidPills(false); });
   }
   document.fonts.ready.then(function () {
     syncAllLiquidPills(true);
-    requestTick();
+    refreshFigures();
   });
 
   var pubShowcase = document.getElementById("pub-showcase");
@@ -6326,18 +6348,42 @@
   var pubListCount = document.getElementById("pub-list-count");
   var pubAccIds = ["pub-tii", "pub-01", "pub-02", "pub-05", "pub-colm"];
   var pubListIds = ["pub-09", "pub-10", "pub-07", "pub-06", "pub-04", "pub-03", "pub-08"];
+  // Manual filters replace the current fragment without adding a history
+  // entry for each click. Following a link keeps its own fragment instead.
+  function rememberFilter(button) {
+    if (button && button.id) history.replaceState(history.state, "", "#" + button.id);
+  }
+
+  function finishListChange(section, collapsed) {
+    rememberFilter(section.querySelector(".kl-sec-head .kl-seg-btn.active"));
+    if (!collapsed) return;
+    // The button and hundreds of pixels above it disappeared together.
+    section.querySelector("[data-sec-toggle]").focus({ preventScroll: true });
+    section.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+
   // Use one native picker on small screens, driven by the same filter buttons.
   document.querySelectorAll(".kl-sec-head .kl-seg-group").forEach(function (group) {
     var select = document.createElement("select");
     select.className = "profile-filter";
     var controls = group.querySelectorAll(".kl-seg-btn");
-    var heading = group.closest("section").querySelector(".kl-sec-title");
-    heading.id = group.closest("section").id + "-heading";
+    var section = group.closest("section");
+    var heading = section.querySelector(".kl-sec-title");
+    heading.id = section.id + "-heading";
     select.setAttribute("aria-labelledby", heading.id);
     controls.forEach(function (button, index) {
+      var data = button.dataset;
+      if (!button.id) button.id = section.id + "-" + (data.track || data.cat || data.rcat || data.pcat);
       select.add(new Option(button.textContent, String(index)));
     });
-    select.addEventListener("change", function () { controls[select.selectedIndex].click(); });
+    group.addEventListener("click", function (event) {
+      if (event.isTrusted) rememberFilter(event.target.closest(".kl-seg-btn"));
+    });
+    select.addEventListener("change", function () {
+      var button = controls[select.selectedIndex];
+      button.click();
+      rememberFilter(button);
+    });
     group.after(select);
   });
 
@@ -6410,22 +6456,26 @@
     if (isExp) kickCanvases();
   }
 
-  document.addEventListener("click", function (ev) {
-    var accBtn = ev.target.closest && ev.target.closest("[data-acc-btn]");
-    if (accBtn) {
-      ev.stopPropagation();
-      var bid = accBtn.getAttribute("data-acc-btn");
-      var bcard = document.getElementById(bid);
-      if (bcard) setPubAccOpen(bid, !bcard.classList.contains("is-open"));
-      return;
+  pubShowcase.addEventListener("click", function (ev) {
+    var row = ev.target.closest("[data-acc-toggle]");
+    if (!row || ev.target.closest("a, .kl-cite-btn")) return;
+    if (!ev.target.closest("button") && window.getSelection()?.isCollapsed === false) return;
+    var card = row.closest(".kl-pub-acc");
+    if (card.classList.contains("is-open")) return setPubAccOpen(card.id, false);
+
+    // Close earlier drawers without pushing the new one up under the header.
+    var before = row.getBoundingClientRect().top;
+    var earlier = Array.from(pubShowcase.querySelectorAll(".is-open")).filter(function (item) {
+      return item.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING;
+    });
+    earlier.forEach(function (item) { item.classList.add("is-locating"); });
+    setPubAccOpen(card.id, true);
+    if (earlier.length) {
+      var shift = row.getBoundingClientRect().top - before;
+      window.scrollBy({ top: shift, behavior: "instant" });
+      earlier.forEach(function (item) { item.classList.remove("is-locating"); });
     }
-    var accRow = ev.target.closest && ev.target.closest("[data-acc-toggle]");
-    if (accRow) {
-      if (ev.target.closest("a, .kl-cite-btn, .kl-details, [data-rsa-vec]")) return;
-      var rid = accRow.getAttribute("data-acc-toggle");
-      var rcard = document.getElementById(rid);
-      if (rcard) setPubAccOpen(rid, !rcard.classList.contains("is-open"));
-    }
+    revealFigure(card.querySelector(".kl-plate"), true);
   });
 
   if (pubListToggle) {
@@ -6445,7 +6495,13 @@
   var secOpenBtns = document.querySelectorAll("[data-sec-open]");
   for (var so = 0; so < secOpenBtns.length; so++) {
     secOpenBtns[so].addEventListener("click", function () {
-      setSectionCollapsed(this.getAttribute("data-sec-open"), false);
+      var section = this.closest("section");
+      if (this.hasAttribute("data-show-all-roles")) {
+        var allRoles = section.querySelector('[data-rcat="all"]');
+        allRoles.click();
+        rememberFilter(allRoles);
+      } else setSectionCollapsed(section.id, false);
+      section.querySelector("[data-sec-toggle]").focus({ preventScroll: true });
     });
   }
 
@@ -6474,6 +6530,7 @@
   };
 
   window.__klSetAllFold = function (expandAll) {
+    if (pubTrackState !== "all") document.querySelector('.pub-tab[data-track="all"]').click();
     var secs = ["ai-crypto", "competitions", "problem-setting", "publications", "posts"];
     for (var i = 0; i < secs.length; i++) setSectionCollapsed(secs[i], false);
     for (var a = 0; a < pubAccIds.length; a++) {
@@ -6505,36 +6562,63 @@
   // Resolve the final layout before measuring a link into a collapsed list.
   // Normal disclosure clicks still use the animated drawers.
   function jumpToSel(sel, instant) {
-    var target = document.getElementById(sel.slice(1));
+    var id = sel.slice(1);
+    var target = document.getElementById(id);
+    // A standing may be outside the current selection or not rendered yet.
+    if (!target && id.startsWith("result-")) {
+      var record = competitions.find(function (item) { return item.id === id; });
+      if (!record) return;
+      var view = record.top ? "top" : record.feat ? "featured" : "all";
+      document.querySelector('.comp-tab[data-cat="' + view + '"]').click();
+      target = document.getElementById(id);
+    }
     if (!target || !target.closest(".kl-wrap")) return;
     var section = target.closest("section");
     if (!section) return;
     section.classList.add("is-locating");
-    window.__klEnsureVisible(sel);
+    // Topic links address the real filters. Scroll to the header even on
+    // phones where the button is represented by a native select.
+    if (target.matches(".kl-sec-head .kl-seg-btn")) {
+      target.click();
+      target = section;
+    } else if (sel === "#publications" && pubTrackState !== "all") {
+      section.querySelector('[data-track="all"]').click();
+    }
+    window.__klEnsureVisible(target.classList.contains("kl-comp-row") ? "#competitions" : "#" + target.id);
+    var previous = document.querySelector(".kl-comp-row.is-located");
+    if (previous) previous.classList.remove("is-located");
+    if (target.classList.contains("kl-comp-row")) target.classList.add("is-located");
     var ledger = target.closest(".kl-ledger");
     if (ledger) ledger.classList.add("is-in");
     if (!instant && document.activeElement && document.activeElement.matches(":focus-visible")) {
-      var control = target.querySelector("button, a[href]");
+      var control = target.matches("[tabindex]") ? target : target.querySelector("button, a[href]");
       if (control) control.focus({ preventScroll: true });
     }
     target.scrollIntoView({ block: "start", behavior: instant || reducedMotion.matches ? "instant" : "smooth" });
+    if (instant && target.classList.contains("kl-pub-acc")) {
+      revealFigure(target.querySelector(".kl-plate"), false);
+    }
     section.classList.remove("is-locating");
   }
   document.addEventListener("click", function (event) {
     if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     var link = event.target.closest('a[href^="#"]');
-    if (!link || !link.hash || !link.closest(".kl-wrap") || !document.getElementById(link.hash.slice(1))) return;
+    if (!link || !link.hash || !link.closest(".kl-wrap")) return;
+    if (!document.getElementById(link.hash.slice(1)) && !link.hash.startsWith("#result-")) return;
     event.preventDefault();
-    if (link.dataset.pubFilter) {
-      var tab = Array.from(pubTabs).find(function (btn) { return btn.dataset.track === link.dataset.pubFilter; });
-      if (tab && !tab.classList.contains("active")) tab.click();
-    }
     if (location.hash !== link.hash) history.pushState(null, "", link.hash);
     jumpToSel(link.hash);
   });
+  // Same-document history can change both ?lang and the fragment. Resolve
+  // the destination once, after the browser restores its scroll position.
+  var fragmentFrame;
   function followFragment() {
-    if (location.hash) jumpToSel(location.hash, true);
+    cancelAnimationFrame(fragmentFrame);
+    if (location.hash) fragmentFrame = requestAnimationFrame(function () {
+      jumpToSel(location.hash, true);
+    });
   }
+  window.addEventListener("popstate", followFragment);
   window.addEventListener("hashchange", followFragment);
   window.addEventListener("load", followFragment);
 
@@ -6634,25 +6718,25 @@
   /* 17. COMPETITIONS LEDGER (32 VERIFIED BILINGUAL RECORDS) */
   var competitions = [
     { y: "2026", r: "World #4", rZh: "全球第 4", tone: "gold", title: "GCC World 2026 Finals", titleZh: "GCC World 2026 全球总决赛", team: "China Team (Captain)", teamZh: "China Team（中国队队长）", loc: "Dubai, UAE", locZh: "阿联酋迪拜", cat: "ctf", feat: false },
-    { y: "2026", r: "Runner-up", rZh: "亚军", tone: "gold", title: "10th QiangWang Cup · Quantum & PQC Track", titleZh: "第十届“强网杯” · 量子与抗量子专项赛", team: "On-site Finals", teamZh: "线下总决赛", loc: "Zhengzhou, China", locZh: "中国郑州", cat: "crypto", feat: true },
+    { id: "result-qiangwang-2026", y: "2026", r: "Runner-up", rZh: "亚军", tone: "gold", title: "10th QiangWang Cup · Quantum & PQC Track", titleZh: "第十届“强网杯” · 量子与抗量子专项赛", team: "On-site Finals", teamZh: "线下总决赛", loc: "Zhengzhou, China", locZh: "中国郑州", cat: "crypto", feat: true },
     { y: "2026", r: "Runner-up", rZh: "亚军", tone: "teal", title: "2nd Bay Area Cup Cybersecurity Contest · Individual", titleZh: "第二届“湾区杯”网络安全大赛 · 个人组", team: "Individual Track", teamZh: "怕秀到其他人", loc: "Guangzhou, China", locZh: "中国广州", cat: "ctf", feat: true },
     { y: "2026", r: "Runner-up", rZh: "亚军", tone: "teal", title: "4th AliyunCTF 2026 Finals", titleZh: "第四届 AliyunCTF 2026 总决赛", team: "NeSE", teamZh: "NeSE", loc: "Hangzhou, China", locZh: "中国杭州", cat: "ctf", feat: true },
-    { y: "2025", r: "World #1", rZh: "世界第一", tone: "gold", title: "CTFtime 2025 · Annual standings", titleZh: "CTFtime 2025 年度总榜", team: "r3kapig · First Chinese team to finish No. 1", teamZh: "r3kapig · 中国战队首次登顶", loc: "Global", locZh: "全球", cat: "ctf", feat: true, top: true, emph: true },
-    { y: "2025", r: "Champion", rZh: "冠军", tone: "gold", title: "0CTF 2025", titleZh: "0CTF 2025", team: "r3kapig", teamZh: "r3kapig", loc: "Shanghai, China", locZh: "中国上海", cat: "ctf", feat: true, top: true },
-    { y: "2025", r: "Champion", rZh: "冠军", tone: "gold", title: "ASIS CTF Finals 2025", titleZh: "ASIS CTF Finals 2025", team: "r3kapig", teamZh: "r3kapig", loc: "Global", locZh: "全球", cat: "ctf", feat: true, top: true },
-    { y: "2025", r: "Champion", rZh: "冠军", tone: "gold", title: "N1CTF 2025", titleZh: "N1CTF 2025", team: "NeSE", teamZh: "NeSE", loc: "Global", locZh: "全球", cat: "ctf", feat: true },
-    { y: "2025", r: "Champion", rZh: "冠军", tone: "gold", title: "3rd JingQi CTF International Finals", titleZh: "第三届“京麒CTF”国际安全挑战赛总决赛", team: "NeSE", teamZh: "NeSE", loc: "Beijing, China", locZh: "中国北京", cat: "ctf", feat: true },
+    { id: "result-ctftime-2025", y: "2025", r: "World #1", rZh: "世界第一", tone: "gold", title: "CTFtime 2025 · Annual standings", titleZh: "CTFtime 2025 年度总榜", team: "r3kapig · First Chinese team to finish No. 1", teamZh: "r3kapig · 中国战队首次登顶", loc: "Global", locZh: "全球", cat: "ctf", feat: true, top: true, emph: true },
+    { id: "result-0ctf-2025", y: "2025", r: "Champion", rZh: "冠军", tone: "gold", title: "0CTF 2025", titleZh: "0CTF 2025", team: "r3kapig", teamZh: "r3kapig", loc: "Shanghai, China", locZh: "中国上海", cat: "ctf", feat: true, top: true },
+    { id: "result-asis-2025", y: "2025", r: "Champion", rZh: "冠军", tone: "gold", title: "ASIS CTF Finals 2025", titleZh: "ASIS CTF Finals 2025", team: "r3kapig", teamZh: "r3kapig", loc: "Global", locZh: "全球", cat: "ctf", feat: true, top: true },
+    { id: "result-n1ctf-2025", y: "2025", r: "Champion", rZh: "冠军", tone: "gold", title: "N1CTF 2025", titleZh: "N1CTF 2025", team: "NeSE", teamZh: "NeSE", loc: "Global", locZh: "全球", cat: "ctf", feat: true },
+    { id: "result-jingqi-2025", y: "2025", r: "Champion", rZh: "冠军", tone: "gold", title: "3rd JingQi CTF International Finals", titleZh: "第三届“京麒CTF”国际安全挑战赛总决赛", team: "NeSE", teamZh: "NeSE", loc: "Beijing, China", locZh: "中国北京", cat: "ctf", feat: true },
     { y: "2025", r: "Runner-up", rZh: "亚军", tone: "teal", title: "Crypto CTF 2025", titleZh: "Crypto CTF 2025", team: "NeSE", teamZh: "NeSE", loc: "Global", locZh: "全球", cat: "crypto", feat: true },
-    { y: "2024", r: "World #4", rZh: "全球第 4", tone: "gold", title: "DEF CON 32 CTF Finals", titleZh: "DEF CON 32 CTF 总决赛", team: "RepokemonedCollections", teamZh: "RepokemonedCollections", loc: "Las Vegas, USA", locZh: "美国拉斯维加斯", cat: "ctf", feat: true, top: true },
-    { y: "2024", r: "Champion", rZh: "冠军", tone: "gold", title: "HKCERT CTF 2024 Finals", titleZh: "HKCERT CTF 2024 总决赛", team: "r3kapig", teamZh: "r3kapig", loc: "Hong Kong, China", locZh: "中国香港", cat: "ctf", feat: true },
-    { y: "2024", r: "1st Prize", rZh: "一等奖", tone: "gold", title: "9th National Collegiate Crypto Math Challenge Finals", titleZh: "第九届全国高校密码数学挑战赛总决赛", team: "", teamZh: "", loc: "Qingdao, China", locZh: "中国青岛", cat: "crypto", feat: true },
-    { y: "2024", r: "Champion", rZh: "冠军", tone: "gold", title: "N1CTF 2024", titleZh: "N1CTF 2024", team: "NeSE", teamZh: "NeSE", loc: "Global", locZh: "全球", cat: "ctf", feat: true },
-    { y: "2024", r: "Champion", rZh: "冠军", tone: "gold", title: "RCTF 2024", titleZh: "RCTF 2024", team: "L-team", teamZh: "L-team", loc: "Global", locZh: "全球", cat: "ctf", feat: true },
+    { id: "result-defcon-32", y: "2024", r: "World #4", rZh: "全球第 4", tone: "gold", title: "DEF CON 32 CTF Finals", titleZh: "DEF CON 32 CTF 总决赛", team: "RepokemonedCollections", teamZh: "RepokemonedCollections", loc: "Las Vegas, USA", locZh: "美国拉斯维加斯", cat: "ctf", feat: true, top: true },
+    { id: "result-hkcert-2024", y: "2024", r: "Champion", rZh: "冠军", tone: "gold", title: "HKCERT CTF 2024 Finals", titleZh: "HKCERT CTF 2024 总决赛", team: "r3kapig", teamZh: "r3kapig", loc: "Hong Kong, China", locZh: "中国香港", cat: "ctf", feat: true },
+    { id: "result-crypto-math-2024", y: "2024", r: "1st Prize", rZh: "一等奖", tone: "gold", title: "9th National Collegiate Crypto Math Challenge Finals", titleZh: "第九届全国高校密码数学挑战赛总决赛", team: "", teamZh: "", loc: "Qingdao, China", locZh: "中国青岛", cat: "crypto", feat: true },
+    { id: "result-n1ctf-2024", y: "2024", r: "Champion", rZh: "冠军", tone: "gold", title: "N1CTF 2024", titleZh: "N1CTF 2024", team: "NeSE", teamZh: "NeSE", loc: "Global", locZh: "全球", cat: "ctf", feat: true },
+    { id: "result-rctf-2024", y: "2024", r: "Champion", rZh: "冠军", tone: "gold", title: "RCTF 2024", titleZh: "RCTF 2024", team: "L-team", teamZh: "L-team", loc: "Global", locZh: "全球", cat: "ctf", feat: true },
     { y: "2024", r: "4th Place", rZh: "第 4 名", tone: "blue", title: "Crypto CTF 2024", titleZh: "Crypto CTF 2024", team: "YeYe5", teamZh: "YeYe5", loc: "Global", locZh: "全球", cat: "crypto", feat: false },
-    { y: "2023", r: "World #7", rZh: "全球第 7", tone: "blue", title: "DEF CON 31 CTF Finals", titleZh: "DEF CON 31 CTF 总决赛", team: "P1G_BuT_S4D", teamZh: "P1G_BuT_S4D", loc: "Las Vegas, USA", locZh: "美国拉斯维加斯", cat: "ctf", feat: true },
+    { id: "result-defcon-31", y: "2023", r: "World #7", rZh: "全球第 7", tone: "blue", title: "DEF CON 31 CTF Finals", titleZh: "DEF CON 31 CTF 总决赛", team: "P1G_BuT_S4D", teamZh: "P1G_BuT_S4D", loc: "Las Vegas, USA", locZh: "美国拉斯维加斯", cat: "ctf", feat: true },
     { y: "2023", r: "World #5", rZh: "全球第 5", tone: "blue", title: "CTFtime 2023 Worldwide Ranking", titleZh: "CTFtime 2023 世界排名", team: "r3kapig", teamZh: "r3kapig", loc: "Global", locZh: "全球", cat: "ctf", feat: true },
     { y: "2023", r: "Runner-up", rZh: "亚军", tone: "gold", title: "QiangWang Cup · Cryptographic Math Track", titleZh: "“强网杯”密码数学专项赛", team: "On-site Finals", teamZh: "线下决赛", loc: "Zhengzhou, China", locZh: "中国郑州", cat: "crypto", feat: true },
-    { y: "2023", r: "Champion", rZh: "全国第一", tone: "gold", title: "16th CISCN Innovation & Practice Quals", titleZh: "第十六届全国大学生信息安全竞赛创新实践能力赛初赛", team: "L-team Captain · #1 Team & Individual Nationally", teamZh: "L-team 队长 · 团队与个人全国第一", loc: "Hefei, China", locZh: "中国合肥", cat: "ctf", feat: true, top: true, emph: true },
+    { id: "result-ciscn-2023", y: "2023", r: "Champion", rZh: "全国第一", tone: "gold", title: "16th CISCN Innovation & Practice Quals", titleZh: "第十六届全国大学生信息安全竞赛创新实践能力赛初赛", team: "L-team Captain · #1 Team & Individual Nationally", teamZh: "L-team 队长 · 团队与个人全国第一", loc: "Hefei, China", locZh: "中国合肥", cat: "ctf", feat: true, top: true, emph: true },
     { y: "2023", r: "Runner-up", rZh: "亚军", tone: "teal", title: "DiceCTF 2023", titleZh: "DiceCTF 2023", team: "r3kapig", teamZh: "r3kapig", loc: "Global", locZh: "全球", cat: "ctf", feat: true },
     { y: "2023", r: "Runner-up", rZh: "亚军", tone: "teal", title: "Balsn CTF 2023", titleZh: "Balsn CTF 2023", team: "r3kapig", teamZh: "r3kapig", loc: "Global", locZh: "全球", cat: "ctf", feat: false },
     { y: "2023", r: "3rd Place", rZh: "季军", tone: "teal", title: "N1CTF 2023", titleZh: "N1CTF 2023", team: "El3ctronic Alliance", teamZh: "El3ctronic 联队", loc: "Global", locZh: "全球", cat: "ctf", feat: false },
@@ -6723,7 +6807,8 @@
       var iTitle = zh ? (item.titleZh || item.title) : item.title;
       var iTeam = zh ? (item.teamZh !== undefined ? item.teamZh : item.team) : item.team;
       var iLoc = zh ? (item.locZh || item.loc) : item.loc;
-      html += '<div class="kl-comp-row kl-row-enter' + (newYear ? ' is-year-start' : '') + (item.emph ? ' is-emph' : '') + '" style="--row-d:' + (Math.min(k, 10) * 18) + 'ms">'
+      var anchor = item.id ? ' id="' + item.id + '" tabindex="-1"' : '';
+      html += '<div' + anchor + ' class="kl-comp-row kl-row-enter' + (newYear ? ' is-year-start' : '') + (item.emph ? ' is-emph' : '') + '" style="--row-d:' + (Math.min(k, 10) * 18) + 'ms">'
         + '<span class="kl-mono kl-comp-year' + (newYear ? '' : ' is-repeat') + '">' + item.y + '</span>'
         + '<span class="kl-standing ' + (standingTone[item.tone] || "is-blue") + '">' + iRank + '</span>'
         + '<div class="kl-comp-main"><span class="kl-comp-title">' + iTitle + '</span>'
@@ -6775,6 +6860,7 @@
         syncCompTabs("top");
         renderCompetitions("top", 5);
       }
+      finishListChange(compMoreWrap.closest("section"), compCatState === "top");
     });
   }
   syncCompTabs("top");
@@ -6801,15 +6887,15 @@
     { grp: "lead", y: "2024–Present", yZh: "2024–至今", r: "Rotating Captain", rZh: "轮值队长", tone: "teal", logo: "nese", title: "Never Stop Exploiting (NeSE)", titleZh: "Never Stop Exploiting (NeSE)", note: "", noteZh: "", crestMeta: "2024–Present · China", crestMetaZh: "2024–至今 · 中国", loc: "China", locZh: "中国", top: true },
     { grp: "lead", y: "2022–2023", yZh: "2022–2023", r: "Captain & Crypto Lead", rZh: "队长 & 密码负责人", tone: "blue", logo: "lteam", title: "L-team", titleZh: "L-team", note: "Team leadership & cryptography group", noteZh: "战队管理与密码组建设", loc: "Xi&#39;an, China", locZh: "中国西安" },
     { grp: "lead", y: "2022–2023", yZh: "2022–2023", r: "President", rZh: "协会会长", tone: "blue", logo: "xdsec", title: "XDSEC (Xidian InfoSec Association)", titleZh: "XDSEC 西电信息安全协会", note: "Student association leadership", noteZh: "协会管理与建设", loc: "Xi&#39;an, China", locZh: "中国西安", top: true },
-    { grp: "author", y: "2024", yZh: "2024", r: "Finals Problem Setter", rZh: "决赛命题专家", tone: "gold", title: "4th WangDing Cup Cybersecurity Competition", titleZh: "第四届“网鼎杯”网络安全大赛", note: "", noteZh: "", loc: "China", locZh: "中国", top: true },
-    { grp: "author", y: "2024–2025", yZh: "2024–2025", r: "Problem Setter", rZh: "命题人", tone: "gold", title: "8th & 9th QiangWang Cup National Challenge", titleZh: "第八届、第九届“强网杯”全国网络安全挑战赛", note: "Quals / Finals", noteZh: "初赛 / 决赛", loc: "Zhengzhou, China", locZh: "中国郑州", top: true },
-    { grp: "author", y: "2024", yZh: "2024", r: "Author & Judge", rZh: "命题 & 裁判", tone: "teal", title: "XCTF International League Finals", titleZh: "XCTF 国际网络攻防联赛总决赛", note: "", noteZh: "", loc: "Chengdu, China", locZh: "中国成都", top: true },
+    { grp: "author", y: "2024", yZh: "2024", r: "Challenge Author", rZh: "决赛命题专家", tone: "gold", title: "4th WangDing Cup Cybersecurity Competition Finals", titleZh: "第四届“网鼎杯”网络安全大赛", note: "", noteZh: "", loc: "China", locZh: "中国", top: true },
+    { grp: "author", y: "2024–2025", yZh: "2024–2025", r: "Challenge Author", rZh: "命题人", tone: "gold", title: "8th & 9th QiangWang Cup National Challenge", titleZh: "第八届、第九届“强网杯”全国网络安全挑战赛", note: "Quals / Finals", noteZh: "初赛 / 决赛", loc: "Zhengzhou, China", locZh: "中国郑州", top: true },
+    { grp: "author", y: "2024", yZh: "2024", r: "Challenge Author & Judge", rZh: "命题 & 裁判", tone: "teal", title: "XCTF International League Finals", titleZh: "XCTF 国际网络攻防联赛总决赛", note: "", noteZh: "", loc: "Chengdu, China", locZh: "中国成都", top: true },
     { grp: "author", y: "2024–2026", yZh: "2024–2026", r: "Crypto Lead", rZh: "密码负责人", tone: "blue", title: "r3CTF 2024, 2025 & 2026", titleZh: "r3CTF 2024, 2025 & 2026", note: "", noteZh: "", loc: "Global", locZh: "全球", top: true },
-    { grp: "author", y: "2023, 2025", yZh: "2023, 2025", r: "Problem Setter", rZh: "命题人", tone: "blue", title: "D^3CTF 2025 & AntCTF × D^3CTF 2023", titleZh: "D^3CTF 2025 & AntCTF × D^3CTF 2023", note: "", noteZh: "", loc: "China", locZh: "中国" },
-    { grp: "author", y: "2022", yZh: "2022", r: "Invited Author", rZh: "特邀命题人", tone: "teal", title: "NYU CSAW CTF 2022", titleZh: "NYU CSAW CTF 2022", note: "", noteZh: "", loc: "New York, USA", locZh: "美国纽约" },
-    { grp: "author", y: "2023–2025", yZh: "2023–2025", r: "Invited Author", rZh: "特邀命题人", tone: "blue", title: "VNCTF", titleZh: "VNCTF", note: "", noteZh: "", loc: "China", locZh: "中国" },
-    { grp: "author", y: "2021–2023", yZh: "2021–2023", r: "Organizer & Lead Author", rZh: "组织 & 主命题", tone: "blue", title: "Xidian University Mini-L CTF", titleZh: "西安电子科技大学 Mini-L CTF", note: "", noteZh: "", loc: "Xi&#39;an, China", locZh: "中国西安" },
-    { grp: "author", y: "2021", yZh: "2021", r: "Problem Setter", rZh: "命题人", tone: "blue", title: "National High School Cybersecurity Contest", titleZh: "全国中学生网络安全竞赛", note: "", noteZh: "", loc: "China", locZh: "中国" }
+    { grp: "author", y: "2023, 2025", yZh: "2023, 2025", r: "Challenge Author", rZh: "命题人", tone: "blue", title: "D^3CTF 2025 & AntCTF × D^3CTF 2023", titleZh: "D^3CTF 2025 & AntCTF × D^3CTF 2023", note: "", noteZh: "", loc: "China", locZh: "中国" },
+    { grp: "author", y: "2022", yZh: "2022", r: "Invited Challenge Author", rZh: "特邀命题人", tone: "teal", title: "NYU CSAW CTF 2022", titleZh: "NYU CSAW CTF 2022", note: "", noteZh: "", loc: "New York, USA", locZh: "美国纽约" },
+    { grp: "author", y: "2023–2025", yZh: "2023–2025", r: "Invited Challenge Author", rZh: "特邀命题人", tone: "blue", title: "VNCTF", titleZh: "VNCTF", note: "", noteZh: "", loc: "China", locZh: "中国" },
+    { grp: "author", y: "2021–2023", yZh: "2021–2023", r: "Organizer & Lead Challenge Author", rZh: "组织 & 主命题", tone: "blue", title: "Xidian University Mini-L CTF", titleZh: "西安电子科技大学 Mini-L CTF", note: "", noteZh: "", loc: "Xi&#39;an, China", locZh: "中国西安" },
+    { grp: "author", y: "2021", yZh: "2021", r: "Challenge Author", rZh: "命题人", tone: "blue", title: "National High School Cybersecurity Contest", titleZh: "全国中学生网络安全竞赛", note: "", noteZh: "", loc: "China", locZh: "中国" }
   ];
 
   var leadCrestsEl = document.getElementById("lead-crests");
@@ -6900,6 +6986,7 @@
       var g = hdr.getAttribute("data-role-grp");
       roleGrpOpen[g] = !roleGrpOpen[g];
       renderAuthoring(roleCatState);
+      authEl.querySelector('[data-role-grp="' + g + '"]').focus({ preventScroll: true });
     });
   }
   var roleTabs = document.querySelectorAll(".role-tab");
@@ -6930,6 +7017,7 @@
         syncRoleTabs("top");
         renderAuthoring("top");
       }
+      finishListChange(roleMoreWrap.closest("section"), roleCatState === "top");
     });
   }
   syncRoleTabs("top");
@@ -7016,6 +7104,7 @@
       var targetCat = btn.getAttribute("data-post-act") || "featured";
       syncPostTabs(targetCat);
       renderPosts(targetCat);
+      finishListChange(postsMoreWrap.closest("section"), targetCat === "featured");
     });
   }
   renderPosts("featured");
@@ -7025,7 +7114,7 @@
   window.addEventListener("load", function () { syncAllLiquidPills(true); });
   window.addEventListener("resize", function () {
     syncAllLiquidPills(true);
-    paintOpenCanvasesNow();
+    canvasTasks.filter(onScreen).forEach(sizeFigure);
   });
   document.addEventListener("click", function (ev) {
     var seg = ev.target && ev.target.closest && ev.target.closest(".kl-seg-group, .kl-plate-tabs");
@@ -7105,33 +7194,19 @@
     bibText.scrollTop = 0;
     copyCitation(false);
   };
+  bibBackdrop.addEventListener("close", function () { bibBackdrop.classList.remove("is-open"); });
   bibBackdrop.addEventListener("click", function (ev) {
     if (ev.target === bibBackdrop) closeBibModal();
   });
   document.getElementById("kl-bib-close").addEventListener("click", closeBibModal);
   bibCopyBtn.addEventListener("click", function () { copyCitation(true); });
 
-  /* Glassmorphic Command Palette (Cmd+K / Ctrl+K) */
-  var cmdBackdrop = document.createElement("div");
-  cmdBackdrop.id = "kl-cmdk";
-  cmdBackdrop.className = "kl-modal-backdrop";
-  cmdBackdrop.setAttribute("aria-hidden", "true");
-  cmdBackdrop.innerHTML =
-    '<div class="kl-modal-panel" role="dialog" aria-modal="true" aria-label="Quick command palette">'
-    + '<div class="kl-cmd-head">'
-    + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--kl-muted);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'
-    + '<input type="text" id="kl-cmd-input" class="kl-cmd-input" placeholder="' + tr("Jump to figure, switch mode, toggle theme or language...", "跳转图表、切换演示模式、主题或中英文...") + '" autocomplete="off" />'
-    + '<button type="button" class="kl-cmd-kbd" id="kl-cmd-close" style="cursor:pointer">Esc</button>'
-    + '</div>'
-    + '<div id="kl-cmd-list" class="kl-cmd-list"></div>'
-    + '</div>';
-  document.body.appendChild(cmdBackdrop);
-
+  /* Commands for the profile pages */
   function setAllSimModes(val) {
     var keys = ["a1", "p1", "p2", "p5", "a2"];
     for (var i = 0; i < keys.length; i++) {
       visModes[keys[i]] = val;
-      visPinnedUntil[keys[i]] = performance.now() * 0.001 + 20;
+      visPinnedUntil[keys[i]] = figureTime(keys[i]) + 20;
       syncSwitchUI(keys[i], val);
     }
     showToast(val === 1 ? tr("All simulations → Optimized / Attack", "全部演示已切换 → 攻击 / 优化模式") : tr("All simulations → Baseline", "全部演示已切换 → 基准模式"));
@@ -7151,7 +7226,6 @@
     } },
     { label: "Switch All 5 Demos: Attack / Optimized", labelZh: "切换全部 5 组演示：攻击 / 优化态", meta: "5 Canvases", metaZh: "5 组动画", run: function () { setAllSimModes(1); } },
     { label: "Switch All 5 Demos: Baseline", labelZh: "切换全部 5 组演示：基准对照态", meta: "Compare", metaZh: "对照模式", run: function () { setAllSimModes(0); } },
-    { label: "Open Interactive Crypto Playground (Something)", labelZh: "打开密码学直觉小实验室 (Something)", meta: "3 Toys", metaZh: "3 件装置", run: function () { window.location.href = "/something/"; } },
     { label: "Toggle Light / Dark Theme", labelZh: "切换浅色 / 深色主题", meta: "Theme", metaZh: "主题", run: function () {
       var tb = document.getElementById("kl-theme-toggle");
       if (tb) tb.click();
@@ -7202,36 +7276,15 @@
     } }
   ];
 
-  var cmdInput = document.getElementById("kl-cmd-input");
-  var cmdList = document.getElementById("kl-cmd-list");
-  var cmdFiltered = [], cmdSelIdx = 0;
-
-  function renderCmdList() {
-    if (!cmdList) return;
-    var q = (cmdInput && cmdInput.value || "").trim().toLowerCase();
-    var zh = isZhLang();
-    cmdFiltered = [];
-    for (var i = 0; i < cmdItems.length; i++) {
-      var it = cmdItems[i];
-      var lbl = zh ? (it.labelZh || it.label) : it.label;
-      var mt = zh ? (it.metaZh || it.meta) : it.meta;
-      if (!q || lbl.toLowerCase().indexOf(q) !== -1 || mt.toLowerCase().indexOf(q) !== -1 || it.label.toLowerCase().indexOf(q) !== -1) {
-        cmdFiltered.push({ lbl: lbl, mt: mt, run: it.run });
-      }
-    }
-    if (cmdSelIdx >= cmdFiltered.length) cmdSelIdx = 0;
-    var html = "";
-    for (var j = 0; j < cmdFiltered.length; j++) {
-      html += '<button type="button" class="kl-cmd-item' + (j === cmdSelIdx ? " is-selected" : "") + '" data-cmd-i="' + j + '">'
-        + '<span>' + cmdFiltered[j].lbl + '</span>'
-        + '<span class="kl-cmd-meta">' + cmdFiltered[j].mt + '</span></button>';
-    }
-    if (!cmdFiltered.length) html = '<div style="padding:14px 12px;color:var(--kl-muted);font-size:13.5px">' + tr("No matching commands", "未找到匹配命令") + '</div>';
-    cmdList.innerHTML = html;
-  }
+  window.__klRegisterCommands(cmdItems, posts);
 
   function syncDynamicLanguageUI() {
+    var located = compListEl.querySelector(".is-located");
     renderCompetitions(compCatState, compLimitState);
+    if (located) {
+      var translated = document.getElementById(located.id);
+      if (translated) translated.classList.add("is-located");
+    }
     renderAuthoring(roleCatState);
     renderPosts(postCatState);
     renderLtNote();
@@ -7250,77 +7303,12 @@
       }
       pubListCount.textContent = isZhLang() ? (visN + " 篇论文") : (visN === 1 ? "1 paper" : (visN + " papers"));
     }
-    if (cmdInput) {
-      cmdInput.setAttribute("placeholder", tr("Jump to figure, switch mode, toggle theme or language...", "跳转图表、切换演示模式、主题或中英文..."));
-    }
-    if (cmdBackdrop.classList.contains("is-open")) renderCmdList();
     requestAnimationFrame(function () {
       syncAllLiquidPills(false);
     });
   }
   syncDynamicLanguageUI();
   window.addEventListener("kl-lang-change", syncDynamicLanguageUI);
-
-  function openCmdk() {
-    cmdBackdrop.classList.add("is-open");
-    cmdBackdrop.setAttribute("aria-hidden", "false");
-    if (cmdInput) {
-      cmdInput.value = "";
-      cmdSelIdx = 0;
-      renderCmdList();
-      setTimeout(function () { cmdInput.focus(); }, 20);
-    }
-  }
-  function closeCmdk() {
-    cmdBackdrop.classList.remove("is-open");
-    cmdBackdrop.setAttribute("aria-hidden", "true");
-  }
-  window.__klOpenCmdk = openCmdk;
-
-  if (cmdInput) {
-    cmdInput.addEventListener("input", function () { cmdSelIdx = 0; renderCmdList(); });
-    cmdInput.addEventListener("keydown", function (ev) {
-      if (ev.key === "ArrowDown") { ev.preventDefault(); cmdSelIdx = Math.min(cmdFiltered.length - 1, cmdSelIdx + 1); renderCmdList(); }
-      else if (ev.key === "ArrowUp") { ev.preventDefault(); cmdSelIdx = Math.max(0, cmdSelIdx - 1); renderCmdList(); }
-      else if (ev.key === "Enter" && cmdFiltered[cmdSelIdx]) {
-        ev.preventDefault();
-        var fn = cmdFiltered[cmdSelIdx].run;
-        closeCmdk();
-        fn();
-      }
-    });
-  }
-  if (cmdList) {
-    cmdList.addEventListener("click", function (ev) {
-      var btn = ev.target.closest("[data-cmd-i]");
-      if (!btn) return;
-      var idx = parseInt(btn.getAttribute("data-cmd-i"), 10);
-      if (cmdFiltered[idx]) {
-        var fn = cmdFiltered[idx].run;
-        closeCmdk();
-        fn();
-      }
-    });
-  }
-  cmdBackdrop.addEventListener("click", function (ev) {
-    if (ev.target === cmdBackdrop) closeCmdk();
-  });
-  var cmdCloseBtn = document.getElementById("kl-cmd-close");
-  if (cmdCloseBtn) cmdCloseBtn.addEventListener("click", closeCmdk);
-
-  document.addEventListener("click", function (ev) {
-    if (ev.target.closest && ev.target.closest("[data-open-cmdk]")) openCmdk();
-  });
-  document.addEventListener("keydown", function (ev) {
-    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") {
-      ev.preventDefault();
-      if (cmdBackdrop.classList.contains("is-open")) closeCmdk();
-      else { closeBibModal(); openCmdk(); }
-    } else if (ev.key === "Escape") {
-      closeCmdk();
-      closeBibModal();
-    }
-  });
 
   /* Gentle staggered IntersectionObserver reveal for cards & sections */
   if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {

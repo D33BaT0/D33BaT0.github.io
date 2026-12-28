@@ -101,6 +101,7 @@ html[data-lang="zh"] .kl-mast-name::after { content: none; }
 }
 .kl-mast-intro p:lang(zh) { letter-spacing: .005em; line-height: 1.76; }
 .kl-mast-notes:lang(zh) { text-wrap: balance; }
+.kl-mast-notes:lang(zh) span { white-space: nowrap; }
 .profile-topics {
   display: flex;
   flex-wrap: wrap;
@@ -111,6 +112,7 @@ html[data-lang="zh"] .kl-mast-name::after { content: none; }
 .kl-wrap .profile-topics a {
   display: inline-flex;
   align-items: center;
+  min-height: 30px;
   padding: 4px 9px;
   line-height: 1.5;
   font-size: 12.5px;
@@ -124,6 +126,11 @@ html[data-lang="zh"] .kl-mast-name::after { content: none; }
   background: var(--kl-accent);
   color: var(--kl-bg);
 }
+.profile .kl-comp-row.is-located {
+  background: linear-gradient(90deg, var(--kl-accent-soft), transparent);
+  box-shadow: inset 3px 0 var(--kl-accent);
+}
+.kl-comp-row.is-located .kl-comp-year { opacity: 1; color: var(--kl-accent); }
 .kl-wrap .kl-mast-intro p a {
   white-space: nowrap;
   color: var(--kl-accent);
@@ -306,7 +313,7 @@ html[data-lang="zh"] .kl-mast-name::after { content: none; }
   .kl-reel-item { padding-inline: 20px; }
   .kl-reel-rank { font-size: 12px; }
   .profile-controls { padding-left: 4px; }
-  .profile-controls button { height: 40px; min-width: 38px; }
+  .profile-controls button { height: 44px; min-width: 40px; }
 }
 
 /* The internship and its reports belong to one section. */
@@ -384,6 +391,7 @@ html[data-lang="zh"] .kl-mast-name::after { content: none; }
   .profile .kl-auth-head-actions { justify-content: flex-start; }
 }
 @media (max-width: 750px) {
+  .kl-wrap .profile-topics a { min-height: 34px; }
   .kl-mast-grid {
     grid-template-columns: minmax(0, 1fr) 39%;
     grid-template-rows: auto;

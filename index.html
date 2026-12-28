@@ -23,15 +23,15 @@
   <link rel="preload" as="font" type="font/woff2" href="/fonts/newsreader-latin-opsz-normal.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/fonts/inter-latin-wght-normal.woff2" crossorigin>
   <link rel="stylesheet" href="/css/var.css?v=f6555ac785">
-  <link rel="stylesheet" href="/css/main.css?v=b4758a343c">
-  <link rel="stylesheet" href="/css/nav.css?v=a1cfd580df">
+  <link rel="stylesheet" href="/css/main.css?v=5f50c64f23">
+  <link rel="stylesheet" href="/css/nav.css?v=60e81e8961">
   <link rel="stylesheet" href="/css/footer.css?v=512676aa09">
-  <link rel="stylesheet" href="/css/notebook.css?v=e661896be4">
-  <link rel="stylesheet" href="/css/profile.css?v=8c69b862f8">
-  <script defer src="/js/main.js?v=6950018ab1"></script>
-  <script defer src="/js/i18n-pages.js?v=b885a19630"></script>
-  <script defer src="/js/profile.js?v=23fffc03ca"></script>
-  <script defer src="/js/notebook-lab.js?v=167e81dc95"></script>
+  <link rel="stylesheet" href="/css/notebook.css?v=ee2b7f39ef">
+  <link rel="stylesheet" href="/css/profile.css?v=3acda867b6">
+  <script defer src="/js/main.js?v=702f0daf4f"></script>
+  <script defer src="/js/i18n-pages.js?v=897ab2cf94"></script>
+  <script defer src="/js/profile.js?v=578799342e"></script>
+  <script defer src="/js/notebook-lab.js?v=2d32a28801"></script>
 </head>
 <body class="profile" data-color-scheme="auto" data-config-root="/">
     <nav id="theme-nav">
@@ -63,18 +63,18 @@
             <p class="kl-mast-bio" data-i18n-html="profile.bio">I work on <strong>public-key cryptanalysis</strong> and <strong>lattice cryptography</strong>. I like turning ideas from my research into CTF challenges. Sometimes it works the other way around, too.</p>
             <p class="kl-mast-notes" data-i18n-html="profile.notes"><a href="https://r3kapig.com/" target="_blank" rel="noopener">r3kapig</a>, the team I captain, finished 2025 at <a href="https://ctftime.org/stats/2025" target="_blank" rel="noopener">No. 1 on CTFtime</a>, a first for China. I don’t compete much these days, but I still write plenty of problems for AI models to solve.</p>
             <div class="profile-topics">
-              <a href="#publications" data-pub-filter="cryptanalysis" data-i18n="profile.topic.analysis">Cryptanalysis</a>
-              <a href="#publications" data-pub-filter="fhe" data-i18n="profile.topic.fhe">Lattice FHE</a>
+              <a href="#publications-cryptanalysis" data-i18n="profile.topic.analysis">Cryptanalysis</a>
+              <a href="#publications-lattice" data-i18n="profile.topic.lattice">Lattice cryptography</a>
               <a href="#ai-crypto" data-i18n="profile.topic.ai">AI × Crypto</a>
               <span>
-                <a href="#competitions">CTF</a>
-                <a href="#problem-setting" data-i18n="profile.topic.author">Challenge design</a>
+                <a href="#competitions-ctf">CTF</a>
+                <a href="#problem-setting-author" data-i18n="profile.topic.author">Challenge design</a>
               </span>
             </div>
-            <ul class="kl-cred-list" aria-label="Academic background">
+            <ul class="kl-cred-list" data-i18n-label="hero.education" aria-label="Academic background">
               <li class="kl-cred-item">
                 <span class="kl-cred-role" data-i18n="hero.edu.phd.role">Ph.D. Candidate</span>
-                <span class="kl-cred-text" data-i18n-html="hero.edu.phd.text" title="Institute of Information Engineering, Chinese Academy of Sciences &amp; School of Cyber Security, University of Chinese Academy of Sciences"><strong>IIE, CAS</strong> &amp; <strong>UCAS</strong> <span class="kl-cred-note">(UCAS Merit Student)</span></span>
+                <span class="kl-cred-text" data-i18n-html="hero.edu.phd.text" data-i18n-title="hero.education.title" title="Institute of Information Engineering, Chinese Academy of Sciences &amp; School of Cyber Security, University of Chinese Academy of Sciences"><strong>IIE, CAS</strong> &amp; <strong>UCAS</strong> <span class="kl-cred-note">(UCAS Merit Student)</span></span>
               </li>
               <li class="kl-cred-item">
                 <span class="kl-cred-role" data-i18n="hero.edu.beng.role">B.Eng.</span>
@@ -84,7 +84,7 @@
           </div>
           <div class="kl-mast-links">
             <div class="profile-shortcuts">
-              <a href="#publications" data-pub-filter="all"><span data-i18n="profile.papers">Publications</span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v14m-6-6 6 6 6-6"/></svg></a>
+              <a href="#publications"><span data-i18n="profile.papers">Publications</span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v14m-6-6 6 6 6-6"/></svg></a>
               <a href="#posts"><span data-i18n="profile.posts">Writeups</span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v14m-6-6 6 6 6-6"/></svg></a>
             </div>
             <div class="profile-social">
@@ -92,7 +92,7 @@
               <a title="GitHub" href="https://github.com/D33BaT0" target="_blank" rel="noopener"><svg class="kl-ico" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg><span class="profile-sr">GitHub ↗</span></a>
               <a title="ORCID" href="https://orcid.org/0009-0005-2837-4404" target="_blank" rel="noopener"><svg class="kl-ico kl-ico-orcid" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M8.6 7.3a1 1 0 1 1 0 2 1 1 0 0 1 0-2ZM7.8 10.3h1.6v7H7.8v-7ZM11.5 10.3h2.8c2.6 0 4.2 1.4 4.2 3.5s-1.6 3.5-4.2 3.5h-2.8v-7Zm1.6 1.4v4.2h1.1c1.7 0 2.7-.8 2.7-2.1s-1-2.1-2.7-2.1h-1.1Z" fill="#fff"/></svg><span class="profile-sr">ORCID ↗</span></a>
               <a title="X / Twitter" href="https://twitter.com/De3bato" target="_blank" rel="noopener"><svg class="kl-ico" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span class="profile-sr">X / Twitter ↗</span></a>
-              <a title="CTF Challenges" href="https://github.com/D33BaT0/my-ctf-challenges" target="_blank" rel="noopener"><svg class="kl-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg><span class="profile-sr" data-i18n="hero.link.challenges">CTF Challenges ↗</span></a>
+              <a title="CTF Challenges" data-i18n-title="hero.challenges.title" href="https://github.com/D33BaT0/my-ctf-challenges" target="_blank" rel="noopener"><svg class="kl-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg><span class="profile-sr" data-i18n="hero.link.challenges">CTF Challenges ↗</span></a>
             </div>
           </div>
 
@@ -116,24 +116,25 @@
           </div>
         </div>
 
-        <div id="hero-prestige-reel" class="kl-prestige-reel" role="region" aria-label="Selected publication venues and championship standings">
+        <div id="hero-prestige-reel" class="kl-prestige-reel" role="region" data-i18n-label="hero.reel" aria-label="Publication and competition highlights">
           <div class="kl-reel-viewport">
             <div class="kl-reel-track">
-              <a href="#competitions" class="kl-reel-item"><span class="kl-reel-name">CTFtime 2025</span><span class="kl-reel-rank" data-i18n="reel.ctftime.rank">World #1</span></a>
+              <a href="#result-ctftime-2025" class="kl-reel-item"><span class="kl-reel-name">CTFtime 2025</span><span class="kl-reel-rank" data-i18n="reel.ctftime.rank">World #1</span></a>
               <a href="#pub-02" class="kl-reel-item"><span class="kl-reel-name">ASIACRYPT 2026</span></a>
               <a href="#pub-06" class="kl-reel-item"><span class="kl-reel-name">ICICS 2026</span></a>
-              <a href="#competitions" class="kl-reel-item"><span class="kl-reel-name">DEF CON 32</span><span class="kl-reel-rank" data-i18n="reel.dc32.rank">World #4</span></a>
-              <a href="#competitions" class="kl-reel-item"><span class="kl-reel-name">0CTF 2025</span><span class="kl-reel-rank" data-i18n="reel.champ">Champion</span></a>
-              <a href="#competitions" class="kl-reel-item"><span class="kl-reel-name">N1CTF 2024 &amp; 2025</span><span class="kl-reel-rank" data-i18n="reel.champ">Champion</span></a>
-              <a href="#competitions" class="kl-reel-item"><span class="kl-reel-name">ASIS Finals 2025</span><span class="kl-reel-rank" data-i18n="reel.champ">Champion</span></a>
-              <a href="#competitions" class="kl-reel-item"><span class="kl-reel-name">DEF CON 31</span><span class="kl-reel-rank" data-i18n="reel.dc31.rank">World #7</span></a>
-              <a href="#competitions" class="kl-reel-item"><span class="kl-reel-name">HKCERT 2024</span><span class="kl-reel-rank" data-i18n="reel.champ">Champion</span></a>
-              <a href="#competitions" class="kl-reel-item"><span class="kl-reel-name" data-i18n="reel.jingqi.name">JingQi CTF 2025</span><span class="kl-reel-rank" data-i18n="reel.champ">Champion</span></a>
+              <a href="#result-defcon-32" class="kl-reel-item"><span class="kl-reel-name">DEF CON 32</span><span class="kl-reel-rank" data-i18n="reel.dc32.rank">World #4</span></a>
+              <a href="#result-0ctf-2025" class="kl-reel-item"><span class="kl-reel-name">0CTF 2025</span><span class="kl-reel-rank" data-i18n="reel.champ">Champion</span></a>
+              <a href="#result-n1ctf-2025" class="kl-reel-item"><span class="kl-reel-name">N1CTF 2025</span><span class="kl-reel-rank" data-i18n="reel.champ">Champion</span></a>
+              <a href="#result-asis-2025" class="kl-reel-item"><span class="kl-reel-name">ASIS Finals 2025</span><span class="kl-reel-rank" data-i18n="reel.champ">Champion</span></a>
+              <a href="#result-defcon-31" class="kl-reel-item"><span class="kl-reel-name">DEF CON 31</span><span class="kl-reel-rank" data-i18n="reel.dc31.rank">World #7</span></a>
+              <a href="#result-hkcert-2024" class="kl-reel-item"><span class="kl-reel-name">HKCERT 2024</span><span class="kl-reel-rank" data-i18n="reel.champ">Champion</span></a>
+              <a href="#result-n1ctf-2024" class="kl-reel-item"><span class="kl-reel-name">N1CTF 2024</span><span class="kl-reel-rank" data-i18n="reel.champ">Champion</span></a>
+              <a href="#result-jingqi-2025" class="kl-reel-item"><span class="kl-reel-name" data-i18n="reel.jingqi.name">JingQi CTF 2025</span><span class="kl-reel-rank" data-i18n="reel.champ">Champion</span></a>
               <a href="#pub-08" class="kl-reel-item"><span class="kl-reel-name" data-i18n="reel.ccdr.name">China Cryptography Report</span></a>
-              <a href="#competitions" class="kl-reel-item"><span class="kl-reel-name">RCTF 2024</span><span class="kl-reel-rank" data-i18n="reel.champ">Champion</span></a>
-              <a href="#competitions" class="kl-reel-item"><span class="kl-reel-name">CISCN</span><span class="kl-reel-rank" data-i18n="reel.ciscn.rank">National #1</span></a>
-              <a href="#competitions" class="kl-reel-item"><span class="kl-reel-name" data-i18n="reel.qwbpqc.name">QiangWang PQC Track</span><span class="kl-reel-rank" data-i18n="reel.qwbpqc.rank">Runner-up</span></a>
-              <a href="#competitions" class="kl-reel-item"><span class="kl-reel-name" data-i18n="reel.cryptomath.name">National Crypto Math</span><span class="kl-reel-rank" data-i18n="reel.cryptomath.rank">1st Prize</span></a>
+              <a href="#result-rctf-2024" class="kl-reel-item"><span class="kl-reel-name">RCTF 2024</span><span class="kl-reel-rank" data-i18n="reel.champ">Champion</span></a>
+              <a href="#result-ciscn-2023" class="kl-reel-item"><span class="kl-reel-name">CISCN</span><span class="kl-reel-rank" data-i18n="reel.ciscn.rank">National #1</span></a>
+              <a href="#result-qiangwang-2026" class="kl-reel-item"><span class="kl-reel-name" data-i18n="reel.qwbpqc.name">QiangWang PQC Track</span><span class="kl-reel-rank" data-i18n="reel.qwbpqc.rank">Runner-up</span></a>
+              <a href="#result-crypto-math-2024" class="kl-reel-item"><span class="kl-reel-name" data-i18n="reel.cryptomath.name">National Crypto Math</span><span class="kl-reel-rank" data-i18n="reel.cryptomath.rank">1st Prize</span></a>
             </div>
           </div>
           <div class="profile-controls">
@@ -203,12 +204,12 @@
               </button></h2>
             </div>
           </div>
-          <div class="kl-seg-group" role="group" aria-label="Filter competition honors">
+          <div class="kl-seg-group" role="group" data-i18n-label="s2.filter" aria-label="Filter competition honors">
             <button type="button" class="kl-seg-btn comp-tab active" data-cat="top" data-i18n="s2.tab.top">Top (5)</button>
             <button type="button" class="kl-seg-btn comp-tab" data-cat="featured" data-i18n="s2.tab.feat">Highlights (21)</button>
             <button type="button" class="kl-seg-btn comp-tab" data-cat="all" data-i18n="s2.tab.all">All (32)</button>
             <button type="button" class="kl-seg-btn comp-tab" data-cat="crypto" data-i18n="s2.tab.crypto">Crypto &amp; Math (6)</button>
-            <button type="button" class="kl-seg-btn comp-tab" data-cat="ctf" data-i18n="s2.tab.ctf">CTF (26)</button>
+            <button type="button" id="competitions-ctf" class="kl-seg-btn comp-tab" data-cat="ctf" data-i18n="s2.tab.ctf">CTF (26)</button>
           </div>
         </header>
 
@@ -243,17 +244,17 @@
             </button></h2>
           </div>
           <div class="kl-auth-head-actions">
-            <div class="kl-seg-group" role="group" aria-label="Filter expert roles">
+            <div class="kl-seg-group" role="group" data-i18n-label="s3.filter" aria-label="Filter expert roles">
               <button type="button" class="kl-seg-btn role-tab active" data-rcat="top" data-i18n="s3.tab.top">Key (7)</button>
               <button type="button" class="kl-seg-btn role-tab" data-rcat="all" data-i18n="s3.tab.all">All (14)</button>
               <button type="button" class="kl-seg-btn role-tab" data-rcat="lead" data-i18n="s3.tab.lead">Leadership (5)</button>
-              <button type="button" class="kl-seg-btn role-tab" data-rcat="author" data-i18n="s3.tab.author">Authoring &amp; Judging (9)</button>
+              <button type="button" id="problem-setting-author" class="kl-seg-btn role-tab" data-rcat="author" data-i18n="s3.tab.author">Authoring &amp; Judging (9)</button>
             </div>
             <a href="https://github.com/D33BaT0/my-ctf-challenges" target="_blank" rel="noopener" class="kl-tag kl-tag-blue"><svg class="kl-ico" width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg><span data-i18n="s3.chals">Challenges ↗</span></a>
           </div>
         </header>
 
-        <button type="button" class="kl-sec-summary-bar" data-sec-open="problem-setting">
+        <button type="button" class="kl-sec-summary-bar" data-sec-open="problem-setting" data-show-all-roles>
           <span data-i18n-html="s3.summary"><strong>Captain of r3kapig</strong> · Challenge design for WangDing Cup, QiangWang Cup, XCTF, r3CTF and NYU CSAW</span>
           <span class="kl-sec-summary-cta"><span data-i18n="s3.cta">Show all 14 roles</span> <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l4 4 4-4"/></svg></span>
         </button>
@@ -284,11 +285,12 @@
               <span class="kl-sec-toggle" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></span>
             </button></h2>
           </div>
-          <div class="kl-seg-group" role="group" aria-label="Filter publications">
+          <div class="kl-seg-group" role="group" data-i18n-label="s4.filter" aria-label="Filter publications">
             <button type="button" class="kl-seg-btn pub-tab active" data-track="all" data-i18n="s4.tab.all">All (12)</button>
             <button type="button" class="kl-seg-btn pub-tab" data-track="first" data-i18n="s4.tab.first">First / co-first (4)</button>
-            <button type="button" class="kl-seg-btn pub-tab" data-track="cryptanalysis" data-i18n="s4.tab.crypt">Cryptanalysis (8)</button>
-            <button type="button" class="kl-seg-btn pub-tab" data-track="fhe" data-i18n="s4.tab.fhe">Lattice FHE (4)</button>
+            <button type="button" id="publications-cryptanalysis" class="kl-seg-btn pub-tab" data-track="cryptanalysis" data-i18n="s4.tab.crypt">Cryptanalysis (8)</button>
+            <button type="button" id="publications-lattice" class="kl-seg-btn pub-tab" data-track="lattice" data-i18n="s4.tab.lattice">Lattice (7)</button>
+            <button type="button" class="kl-seg-btn pub-tab" data-track="fhe" data-i18n="s4.tab.fhe">FHE (4)</button>
           </div>
         </header>
 
@@ -327,25 +329,25 @@
               </div>
 
               <div id="drawer-pub-tii" class="kl-pub-acc-drawer">
+                <div class="kl-plate">
+                  <div class="kl-plate-bar">
+                    <span class="kl-plate-id"><span class="kl-figure-number" data-i18n="s4.fig1">Fig. 1</span> <span>TII McEliece</span></span>
+                    <div class="kl-plate-tabs" role="group" aria-label="Switch between Route A (Primal-Shortened ISD + Linear Lift) and Route B (Frobenius-Reduced HOVER)">
+                      <button type="button" class="kl-plate-tab active" data-vis-target="a1" data-vis-val="1">A · Lift (89)</button>
+                      <button type="button" class="kl-plate-tab" data-vis-target="a1" data-vis-val="0">B · HOVER (5)</button>
+                    </div>
+                  </div>
+                  <canvas id="vis-ai-01" class="kl-vis-canvas kl-vis-theater" aria-label="Dual-route interactive theater: Route A showing H_pub primal shortening, locator derivative identity, and [I_d | P] linear lifting; Route B showing dual degree-3 HOV and Frobenius orbit rank selector; coupled to the 94-die Track-2 Goppa wafer"></canvas>
+                </div>
                 <div class="kl-intuition-card">
                   <div class="kl-intuition-col">
                     <span class="kl-intuition-kicker" data-i18n="s4.kicker.overview">Overview</span>
                     <p data-i18n-html="s4.p1.ov">Primal shortening and linear elimination via <span class="kl-math" data-tex="\sigma'_S = \bar{g}^2"><i>σ′</i><sub><i>S</i></sub> = <span style="text-decoration:overline"><i>g</i></span><sup>2</sup></span> recover secret keys directly; Frobenius orbit reduction accelerates higher-order instances by 10×.</p>
                   </div>
                   <div class="kl-intuition-col is-try">
-                    <span class="kl-intuition-kicker" data-i18n="s4.kicker.try">Interactive</span>
-                    <p data-i18n-html="s4.p1.try">Switch <strong>Route A / B</strong>, or click any wafer die / preset below to compare recovery times.</p>
+                    <span class="kl-intuition-kicker" data-i18n="s4.kicker.try">Try it</span>
+                    <p data-i18n="s4.p1.try">Select a tile in the circle or choose a preset below.</p>
                   </div>
-                </div>
-                <div class="kl-plate">
-                  <div class="kl-plate-bar">
-                    <span class="kl-plate-id">Fig. 1 · TII McEliece Dual-Route Theater</span>
-                    <div class="kl-plate-tabs" role="group" aria-label="Switch between Route A (Primal-Shortened ISD + Linear Lift) and Route B (Frobenius-Reduced HOVER)">
-                      <button type="button" class="kl-plate-tab active" data-vis-target="a1" data-vis-val="1">Route A · Lift (89)</button>
-                      <button type="button" class="kl-plate-tab" data-vis-target="a1" data-vis-val="0">Route B · HOVER (5)</button>
-                    </div>
-                  </div>
-                  <canvas id="vis-ai-01" class="kl-vis-canvas kl-vis-theater" aria-label="Dual-route interactive theater: Route A showing H_pub primal shortening, locator derivative identity, and [I_d | P] linear lifting; Route B showing dual degree-3 HOV and Frobenius orbit rank selector; coupled to the 94-die Track-2 Goppa wafer"></canvas>
                 </div>
                 <div class="kl-acc-strip">
                   <div class="kl-wafer-jumps">
@@ -361,7 +363,7 @@
             </article>
 
             <!-- 02: Fault Attacks on Lattice Signatures -->
-            <article id="pub-01" class="kl-pub-acc pub-item" data-tracks="first cryptanalysis">
+            <article id="pub-01" class="kl-pub-acc pub-item" data-tracks="first cryptanalysis lattice">
               <div class="kl-pub-acc-row" data-acc-toggle="pub-01">
                 <div class="kl-pub-row-body">
                   <div class="kl-pub-row-top">
@@ -385,31 +387,31 @@
               </div>
 
               <div id="drawer-pub-01" class="kl-pub-acc-drawer">
+                <div class="kl-plate">
+                  <div class="kl-plate-bar">
+                    <span class="kl-plate-id"><span class="kl-figure-number" data-i18n="s4.fig2">Fig. 2</span> <span data-i18n="s4.fig2.name">Signatures</span></span>
+                    <div class="kl-plate-tabs" role="group" aria-label="Toggle signature sampling mode">
+                      <button type="button" class="kl-plate-tab" data-vis-target="p1" data-vis-val="0" data-i18n="s4.mode.p1.0">Honest</button>
+                      <button type="button" class="kl-plate-tab active" data-vis-target="p1" data-vis-val="1" data-i18n="s4.mode.p1.1">Glitch Fault</button>
+                    </div>
+                  </div>
+                  <canvas id="vis-pub-01" class="kl-vis-canvas kl-vis-hero" aria-label="Live iterative rejection sampling stream showing glitched candidates passing Verify-After-Sign while aligning covariance eigenvector onto secret key s"></canvas>
+                </div>
                 <div class="kl-intuition-card">
                   <div class="kl-intuition-col">
                     <span class="kl-intuition-kicker" data-i18n="s4.kicker.overview">Overview</span>
                     <p data-i18n-html="s4.p2.ov">Decision glitches bias sampling signs toward <span class="kl-math" data-tex="-\operatorname{sgn}\langle z, s\rangle">−sgn⟨<i>z</i>, <i>s</i>⟩</span>, silently passing verification while aligning the minimum covariance eigenvector onto secret key <span class="kl-math" data-tex="s"><i>s</i></span>.</p>
                   </div>
                   <div class="kl-intuition-col is-try">
-                    <span class="kl-intuition-kicker" data-i18n="s4.kicker.try">Interactive</span>
-                    <p data-i18n-html="s4.p2.try">Toggle <strong>Honest / Glitch Fault</strong>; <strong>drag the left disk</strong> to rotate secret key <span class="kl-math" data-tex="s"><i>s</i></span>.</p>
+                    <span class="kl-intuition-kicker" data-i18n="s4.kicker.try">Try it</span>
+                    <p data-i18n="s4.p2.try">Drag inside the circle to rotate the view.</p>
                   </div>
-                </div>
-                <div class="kl-plate">
-                  <div class="kl-plate-bar">
-                    <span class="kl-plate-id">Fig. 2 · IRS Glitch Recovery</span>
-                    <div class="kl-plate-tabs" role="group" aria-label="Toggle signature sampling mode">
-                      <button type="button" class="kl-plate-tab" data-vis-target="p1" data-vis-val="0">Honest</button>
-                      <button type="button" class="kl-plate-tab active" data-vis-target="p1" data-vis-val="1">Glitch Fault</button>
-                    </div>
-                  </div>
-                  <canvas id="vis-pub-01" class="kl-vis-canvas kl-vis-hero" aria-label="Live iterative rejection sampling stream showing glitched candidates passing Verify-After-Sign while aligning covariance eigenvector onto secret key s"></canvas>
                 </div>
               </div>
             </article>
 
             <!-- 03: MentHE (ASIACRYPT 2026) -->
-            <article id="pub-02" class="kl-pub-acc pub-item" data-tracks="fhe">
+            <article id="pub-02" class="kl-pub-acc pub-item" data-tracks="fhe lattice">
               <div class="kl-pub-acc-row" data-acc-toggle="pub-02">
                 <div class="kl-pub-row-body">
                   <div class="kl-pub-row-top">
@@ -434,31 +436,31 @@
               </div>
 
               <div id="drawer-pub-02" class="kl-pub-acc-drawer">
+                <div class="kl-plate">
+                  <div class="kl-plate-bar">
+                    <span class="kl-plate-id"><span class="kl-figure-number" data-i18n="s4.fig3">Fig. 3</span> <span>MentHE</span></span>
+                    <div class="kl-plate-tabs" role="group" aria-label="Toggle MentHE prefix tree mode">
+                      <button type="button" class="kl-plate-tab" data-vis-target="p2" data-vis-val="0" data-i18n="s4.mode.p2.0">Naive O(n)</button>
+                      <button type="button" class="kl-plate-tab active" data-vis-target="p2" data-vis-val="1" data-i18n="s4.mode.p2.1">Prefix Tree</button>
+                    </div>
+                  </div>
+                  <canvas id="vis-pub-02" class="kl-vis-canvas kl-vis-wide" aria-label="Dual-track bootstrapping race comparing TFHE-rs sequential blind rotations against MentHE shared prefix wavefront"></canvas>
+                </div>
                 <div class="kl-intuition-card">
                   <div class="kl-intuition-col">
                     <span class="kl-intuition-kicker" data-i18n="s4.kicker.overview">Overview</span>
                     <p data-i18n-html="s4.p3.ov"><strong>±<i>w</i> weight folding and a recursive prefix tree</strong> share ring automorphisms across batched blind rotations in one pass.</p>
                   </div>
                   <div class="kl-intuition-col is-try">
-                    <span class="kl-intuition-kicker" data-i18n="s4.kicker.try">Interactive</span>
-                    <p data-i18n-html="s4.p3.try">Switch <strong>Naive / Prefix Tree</strong> to race sequential vs. batched bootstrapping throughput.</p>
+                    <span class="kl-intuition-kicker" data-i18n="s4.kicker.try">Try it</span>
+                    <p data-i18n="s4.p3.try">Slide along the timeline to compare both tracks at any moment.</p>
                   </div>
-                </div>
-                <div class="kl-plate">
-                  <div class="kl-plate-bar">
-                    <span class="kl-plate-id">Fig. 3 · Prefix-Tree Bootstrapping</span>
-                    <div class="kl-plate-tabs" role="group" aria-label="Toggle MentHE prefix tree mode">
-                      <button type="button" class="kl-plate-tab" data-vis-target="p2" data-vis-val="0">Naive O(n)</button>
-                      <button type="button" class="kl-plate-tab active" data-vis-target="p2" data-vis-val="1">Prefix Tree</button>
-                    </div>
-                  </div>
-                  <canvas id="vis-pub-02" class="kl-vis-canvas kl-vis-wide" aria-label="Dual-track bootstrapping race comparing TFHE-rs sequential blind rotations against MentHE shared prefix wavefront"></canvas>
                 </div>
               </div>
             </article>
 
             <!-- 04: LtHash Two-Bit Lifting -->
-            <article id="pub-05" class="kl-pub-acc pub-item" data-tracks="cryptanalysis">
+            <article id="pub-05" class="kl-pub-acc pub-item" data-tracks="cryptanalysis lattice">
               <div class="kl-pub-acc-row" data-acc-toggle="pub-05">
                 <div class="kl-pub-row-body">
                   <div class="kl-pub-row-top">
@@ -484,25 +486,25 @@
               </div>
 
               <div id="drawer-pub-05" class="kl-pub-acc-drawer">
+                <div class="kl-plate">
+                  <div class="kl-plate-bar">
+                    <span class="kl-plate-id"><span class="kl-figure-number" data-i18n="s4.fig4">Fig. 4</span> <span>LtHash</span></span>
+                    <div class="kl-plate-tabs" role="group" aria-label="Toggle 1-bit vs 2-bit k-tree collision">
+                      <button type="button" class="kl-plate-tab" data-vis-target="p5" data-vis-val="0" data-i18n="s4.mode.p5.0">1-Bit (16)</button>
+                      <button type="button" class="kl-plate-tab active" data-vis-target="p5" data-vis-val="1" data-i18n="s4.mode.p5.1">2-Bit (8)</button>
+                    </div>
+                  </div>
+                  <canvas id="vis-pub-05" class="kl-vis-canvas kl-vis-hero" aria-label="Animated ternary k-tree cascade zeroing 2 bits per merge across 8 stages into a full 16-bit LtHash collision"></canvas>
+                </div>
                 <div class="kl-intuition-card">
                   <div class="kl-intuition-col">
                     <span class="kl-intuition-kicker" data-i18n="s4.kicker.overview">Overview</span>
                     <p data-i18n-html="s4.p4.ov">Merging disjoint column blocks <strong>zeroes 2 bits per layer</strong> while preserving short ternary coefficients, refuting the 1-bit-per-layer optimality conjecture.</p>
                   </div>
                   <div class="kl-intuition-col is-try">
-                    <span class="kl-intuition-kicker" data-i18n="s4.kicker.try">Interactive</span>
-                    <p data-i18n-html="s4.p4.try">Switch <strong>1-Bit / 2-Bit</strong> to watch the cancellation cascade; expand below for 6 ecosystem disclosures.</p>
+                    <span class="kl-intuition-kicker" data-i18n="s4.kicker.try">Try it</span>
+                    <p data-i18n="s4.p4.try">Hover over a row to hold it in focus.</p>
                   </div>
-                </div>
-                <div class="kl-plate">
-                  <div class="kl-plate-bar">
-                    <span class="kl-plate-id">Fig. 4 · 2-Bit k-Tree Cascade</span>
-                    <div class="kl-plate-tabs" role="group" aria-label="Toggle 1-bit vs 2-bit k-tree collision">
-                      <button type="button" class="kl-plate-tab" data-vis-target="p5" data-vis-val="0">1-Bit (16)</button>
-                      <button type="button" class="kl-plate-tab active" data-vis-target="p5" data-vis-val="1">2-Bit (8)</button>
-                    </div>
-                  </div>
-                  <canvas id="vis-pub-05" class="kl-vis-canvas kl-vis-hero" aria-label="Animated ternary k-tree cascade zeroing 2 bits per merge across 8 stages into a full 16-bit LtHash collision"></canvas>
                 </div>
                 <div class="kl-acc-strip">
                   <details class="kl-details">
@@ -569,25 +571,25 @@
               </div>
 
               <div id="drawer-pub-colm" class="kl-pub-acc-drawer">
+                <div class="kl-plate">
+                  <div class="kl-plate-bar">
+                    <span class="kl-plate-id"><span class="kl-figure-number" data-i18n="s4.fig5">Fig. 5</span> <span>COLM₀</span></span>
+                    <div class="kl-plate-tabs" role="group" aria-label="Toggle COLM-0 block splice forgery">
+                      <button type="button" class="kl-plate-tab" data-vis-target="a2" data-vis-val="0" data-i18n="s4.mode.a2.0">Unspliced</button>
+                      <button type="button" class="kl-plate-tab active" data-vis-target="a2" data-vis-val="1" data-i18n="s4.mode.a2.1">Splice ΔW=0</button>
+                    </div>
+                  </div>
+                  <canvas id="vis-ai-02" class="kl-vis-canvas kl-vis-wide" aria-label="Animated AEAD block-splice schematic showing Query 1 and Query 2 cancelling state and checksum differences across GF(2^128) bridge"></canvas>
+                </div>
                 <div class="kl-intuition-card">
                   <div class="kl-intuition-col">
                     <span class="kl-intuition-kicker" data-i18n="s4.kicker.overview">Overview</span>
                     <p data-i18n-html="s4.p5.ov">Splicing ciphertext blocks across two IVs simultaneously cancels the intermediate state Δ<i>Y</i> = 0 and checksum Δ<i>W</i> = 0.</p>
                   </div>
                   <div class="kl-intuition-col is-try">
-                    <span class="kl-intuition-kicker" data-i18n="s4.kicker.try">Interactive</span>
-                    <p data-i18n-html="s4.p5.try">Switch <strong>Unspliced / Splice ΔW=0</strong> to observe dual-stream cancellation producing a valid forgery.</p>
+                    <span class="kl-intuition-kicker" data-i18n="s4.kicker.try">Try it</span>
+                    <p data-i18n="s4.p5.try">Select either view above or tap the diagram to switch between them.</p>
                   </div>
-                </div>
-                <div class="kl-plate">
-                  <div class="kl-plate-bar">
-                    <span class="kl-plate-id">Fig. 5 · Cross-IV Block-Splice Forgery</span>
-                    <div class="kl-plate-tabs" role="group" aria-label="Toggle COLM-0 block splice forgery">
-                      <button type="button" class="kl-plate-tab" data-vis-target="a2" data-vis-val="0">Unspliced</button>
-                      <button type="button" class="kl-plate-tab active" data-vis-target="a2" data-vis-val="1">Splice ΔW=0</button>
-                    </div>
-                  </div>
-                  <canvas id="vis-ai-02" class="kl-vis-canvas kl-vis-wide" aria-label="Animated AEAD block-splice schematic showing Query 1 and Query 2 cancelling state and checksum differences across GF(2^128) bridge"></canvas>
                 </div>
                 <div class="kl-acc-strip">
                   <span class="kl-muted" style="font-size:13px" data-i18n="s4.p5.note">Equal contribution (*) · CAESAR Winner</span>
@@ -612,7 +614,7 @@
               </span>
             </button>
 
-            <article id="pub-09" class="kl-pub-row pub-item" data-tracks="fhe">
+            <article id="pub-09" class="kl-pub-row pub-item" data-tracks="fhe lattice">
               <div class="kl-pub-row-body">
                 <div class="kl-pub-row-top">
                   <a href="https://eprint.iacr.org/2026/3321" target="_blank" rel="noopener" class="kl-venue">IACR ePrint 2026/3321 ↗</a>
@@ -628,7 +630,7 @@
               </div>
             </article>
 
-            <article id="pub-10" class="kl-pub-row pub-item" data-tracks="fhe">
+            <article id="pub-10" class="kl-pub-row pub-item" data-tracks="fhe lattice">
               <div class="kl-pub-row-body">
                 <div class="kl-pub-row-top">
                   <a href="https://eprint.iacr.org/2026/3317" target="_blank" rel="noopener" class="kl-venue">IACR ePrint 2026/3317 ↗</a>
@@ -644,7 +646,7 @@
               </div>
             </article>
 
-            <article id="pub-07" class="kl-pub-row pub-item" data-tracks="fhe">
+            <article id="pub-07" class="kl-pub-row pub-item" data-tracks="fhe lattice">
               <div class="kl-pub-row-body">
                 <div class="kl-pub-row-top">
                   <a href="https://eprint.iacr.org/2026/3148" target="_blank" rel="noopener" class="kl-venue">IACR ePrint 2026/3148 ↗</a>
@@ -696,7 +698,7 @@
               </div>
             </article>
 
-            <article id="pub-03" class="kl-pub-row pub-item" data-tracks="first cryptanalysis">
+            <article id="pub-03" class="kl-pub-row pub-item" data-tracks="first cryptanalysis lattice">
               <div class="kl-pub-row-body">
                 <div class="kl-pub-row-top">
                   <span class="kl-venue" data-i18n="s4.venue.wp">Working Paper · 2026</span>
@@ -737,7 +739,7 @@
               <span class="kl-sec-toggle" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></span>
             </button></h2>
           </div>
-          <div class="kl-seg-group" role="group" aria-label="Filter writeups">
+          <div class="kl-seg-group" role="group" data-i18n-label="s5.filter" aria-label="Filter writeups">
             <button type="button" class="kl-seg-btn post-tab active" data-pcat="featured" data-i18n="s5.tab.feat">Featured (3)</button>
             <button type="button" class="kl-seg-btn post-tab" data-pcat="pqc" data-i18n="s5.tab.pqc">Lattice &amp; PQC</button>
             <button type="button" class="kl-seg-btn post-tab" data-pcat="annual" data-i18n="s5.tab.annual">Annual Notes</button>

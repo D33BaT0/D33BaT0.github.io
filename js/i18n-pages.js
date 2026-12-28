@@ -10,7 +10,7 @@
   var ZH_TEXT = {
     /* Hero */
     "profile.topic.analysis": "密码分析",
-    "profile.topic.fhe": "格全同态加密",
+    "profile.topic.lattice": "格密码",
     "profile.topic.ai": "AI × 密码学",
     "profile.topic.author": "赛事命题",
     "profile.papers": "学术论文",
@@ -83,11 +83,31 @@
     "s4.tab.all": "全部 (12)",
     "s4.tab.first": "一作 / 共一 (4)",
     "s4.tab.crypt": "密码分析 (8)",
-    "s4.tab.fhe": "格全同态加密 (4)",
+    "s4.tab.lattice": "格密码 (7)",
+    "s4.tab.fhe": "全同态加密 (4)",
     "s4.summary": "12 篇论文 · 4 篇一作/共一 · 5 组交互演示",
     "s4.cta": "展开论文",
     "s4.kicker.overview": "概览",
-    "s4.kicker.try": "交互体验",
+    "s4.kicker.try": "试一试",
+    "s4.mode.p1.0": "正常",
+    "s4.mode.p1.1": "故障",
+    "s4.mode.p2.0": "顺序",
+    "s4.mode.p2.1": "前缀树",
+    "s4.mode.p5.0": "1 位（16 层）",
+    "s4.mode.p5.1": "2 位（8 层）",
+    "s4.mode.a2.0": "未拼接",
+    "s4.mode.a2.1": "拼接",
+    "s4.fig1": "图 1",
+    "s4.p1.try": "点选圆盘中的方格，或从下方选择一个编号。",
+    "s4.fig2": "图 2",
+    "s4.fig2.name": "格签名",
+    "s4.p2.try": "在圆盘内拖动，即可旋转视角。",
+    "s4.fig3": "图 3",
+    "s4.p3.try": "沿底部时间轴滑动，对比同一时刻两条轨道的进度。",
+    "s4.fig4": "图 4",
+    "s4.p4.try": "把指针停在哪一行，就能细看那一行的变化。",
+    "s4.fig5": "图 5",
+    "s4.p5.try": "点上方的标签或直接轻触画面，都能切换视图。",
     "s4.badge.first": "第一作者",
     "s4.badge.cofirst": "共同一作",
     "s4.badge.survey": "第一作者 · 综述",
@@ -189,7 +209,7 @@
   var ZH_HTML = {
     "hero.edu.phd.text": "<strong>中科院信工所</strong> 与 <strong>中国科学院大学</strong> <span class=\"kl-cred-note\">（国科大三好学生）</span>",
     "profile.bio": "我主要做<strong>公钥密码分析</strong>和<strong>格密码</strong>研究。平时碰到有意思的点子，我喜欢拿来出 CTF 题。反过来，有些研究灵感也来自以前打比赛时做过的题。",
-    "profile.notes": "2025 年，我担任队长的 <a href=\"https://r3kapig.com/\" target=\"_blank\" rel=\"noopener\">r3kapig</a> 拿下了 <a href=\"https://ctftime.org/stats/2025\" target=\"_blank\" rel=\"noopener\">CTFtime 年度世界第一</a>，这是中国战队第一次登顶。现在很少打比赛了，倒是没少给 AI 出题。",
+    "profile.notes": "2025 年，我担任队长的 <a href=\"https://r3kapig.com/\" target=\"_blank\" rel=\"noopener\">r3kapig</a> 拿下了 <a href=\"https://ctftime.org/stats/2025\" target=\"_blank\" rel=\"noopener\">CTFtime 年度世界第一</a>，这是中国战队<span>第一次登顶</span>。现在很少打比赛了，倒是没少<span>给 AI 出题</span>。",
     "profile.work": "在 MiniMax，我负责用强化学习提升 <strong>MIM 和 MiniMax-M4</strong> 的密码分析能力。这份工作和给 CTF 出题有点像。我既要设计训练任务，也要写验证器，判断模型给出的答案对不对。",
     "s1.echo": "<strong>Henry Yuen</strong> 在<a href=\"https://www.ias.edu/video/quantum-cryptography-ai-age\" target=\"_blank\" rel=\"noopener\">普林斯顿高等研究院（IAS）的讲座</a>中提到了我们的工作<a href=\"https://www.youtube.com/watch?v=tpTp2WVhgJU&amp;t=558s\" target=\"_blank\" rel=\"noopener\">（9:18）↗</a>。<strong>Steve Weis</strong>（Anthropic）、<strong>Matthew Green</strong> 和 <strong>Anthony Leverrier</strong> 也讨论过这项工作。",
     "s3.summary": "<strong>r3kapig 队长</strong> · 为网鼎杯、强网杯、XCTF、r3CTF 和 NYU CSAW 等赛事命题",
@@ -197,23 +217,18 @@
     /* Publication summaries & interactive drawer intros */
     "s4.p1.sum": "线性提升直解 <strong class=\"kl-hl-gold\">94 个 Track-2 Goppa 私钥</strong>（55 个首破），最高提速 <strong class=\"kl-hl-teal\">43,400×</strong>。",
     "s4.p1.ov": "由 <span class=\"kl-math\" data-tex=\"\\sigma'_S = \\bar{g}^2\"><i>σ′</i><sub><i>S</i></sub> = <span style=\"text-decoration:overline\"><i>g</i></span><sup>2</sup></span> <strong>原码截短 + 线性消元</strong>直解私钥；高阶实例经 Frobenius 轨道约简 10×。",
-    "s4.p1.try": "切换 <strong>Route A / B</strong>，点击晶圆或下方编号对比破译耗时。",
 
     "s4.p2.sum": "判定故障 <strong class=\"kl-hl-gold\">100% 绕过 Verify-After-Sign</strong>，仅约 4k 条签名即可恢复私钥 <span class=\"kl-math\" data-tex=\"s\"><i>s</i></span>。",
     "s4.p2.ov": "故障令采样符号偏向 <span class=\"kl-math\" data-tex=\"-\\operatorname{sgn}\\langle z, s\\rangle\">−sgn⟨<i>z</i>, <i>s</i>⟩</span>，静默过验签的同时由协方差极小特征向量锁定私钥 <span class=\"kl-math\" data-tex=\"s\"><i>s</i></span>。",
-    "s4.p2.try": "切换 <strong>Honest / Glitch Fault</strong>；在左圆盘<strong>按住拖拽</strong>旋转私钥 <span class=\"kl-math\" data-tex=\"s\"><i>s</i></span>。",
 
     "s4.p3.sum": "前缀树盲旋转实现 <strong class=\"kl-hl-teal\">19.26 ms</strong> 摊销刷新——较 TFHE-rs <strong>提速 4.1×</strong>。",
     "s4.p3.ov": "以 <strong>±<i>w</i> 权重折叠 + 递归前缀树</strong>共享环自同构，单棵树批量完成盲旋转自举。",
-    "s4.p3.try": "切换 <strong>Naive / Prefix Tree</strong>，对比同时间内单路与批量刷新进度。",
 
     "s4.p4.sum": "2-bit 合并将 <span class=\"kl-math\" data-tex=\"k\"><i>k</i></span>-tree 深度减半（<strong>16 → 8</strong>）至 <strong class=\"kl-hl-gold\"><span class=\"kl-math\" data-tex=\"\\sim 2^{81}\">~2<sup>81</sup></span></strong>，推动 Solana SIMD-0215 安全修订。",
     "s4.p4.ov": "在不相交列块上<strong>每层同消 2 bit</strong> 且保持三元短系数，打破单层 1-bit 最优性猜想。",
-    "s4.p4.try": "切换 <strong>1-Bit / 2-Bit</strong> 观察消零级联；展开下方查看 6 大生态评估。",
 
     "s4.p5.sum": "跨 IV 密文块拼接仅需 <strong class=\"kl-hl-teal\">2 次查询</strong>即可伪造 CAESAR 胜出方案 <span class=\"kl-math\" data-tex=\"\\mathrm{COLM}_0\">COLM<sub>0</sub></span>（100% 成功，SUPERCOP 验证）。",
     "s4.p5.ov": "跨 IV 拼接两次加密报文块，令中间态 Δ<i>Y</i> = 0 与校验和 Δ<i>W</i> = 0 同时对消。",
-    "s4.p5.try": "切换 <strong>Unspliced / Splice ΔW=0</strong>，观察双流密文块对消残差生成伪造。",
 
     "s4.p7.desc": "卷积稀疏私钥自举构造，将开销从 <span class=\"kl-math\" data-tex=\"O(\\log n)\"><i>O</i>(log <i>n</i>)</span> 逼近至 <span class=\"kl-math\" data-tex=\"O(h)\"><i>O</i>(<i>h</i>)</span>。",
     "s4.p11.authors": "<strong>蒋昊 (Hao Jiang)</strong> · 论文撰写中",
@@ -234,6 +249,14 @@
 
   var ZH_ATTR = {
     "sr.placeholder": "输入关键词搜索文章、标签或正文...",
+    "hero.education": "教育经历",
+    "hero.education.title": "中国科学院信息工程研究所与中国科学院大学网络空间安全学院",
+    "hero.reel": "代表性论文与竞赛成绩",
+    "hero.challenges.title": "我出的 CTF 题",
+    "s2.filter": "筛选竞赛成绩",
+    "s3.filter": "筛选职务与命题经历",
+    "s4.filter": "筛选论文",
+    "s5.filter": "筛选文章",
     "hero.portrait.xray.title": "点击切换照片和晶体，拖动可旋转晶体"
   };
 

@@ -104,7 +104,7 @@
   border-radius: 5px;
 }
 #theme-nav .kl-nav-theme-btn svg { width: 18px; height: 18px; }
-#theme-nav .nav-item-home, #theme-nav .kl-nav-menu, #theme-nav .nav-arrow { display: none; }
+#theme-nav .nav-item-home, #theme-nav .kl-nav-menu, #theme-nav .kl-menu-jump, #theme-nav .nav-arrow { display: none; }
 #theme-nav :focus-visible { outline: 2px solid var(--kl-accent); outline-offset: 2px; }
 
 html[data-lang="en"] .kl-lang-zh-only,
@@ -145,6 +145,14 @@ html[data-lang="zh"] .kl-lang-en-only { display: none !important; }
   #theme-nav.open .nav-items { display: grid; animation: nav-open .22s ease-out; }
   #theme-nav .nav-item { height: 44px; gap: 8px; }
   #theme-nav .nav-item-home { display: flex; }
+  #theme-nav .kl-menu-jump {
+    display: flex;
+    height: 44px;
+    justify-content: flex-start;
+    gap: 8px;
+    font-size: 14px;
+  }
+  #theme-nav .kl-menu-jump::before { content: "↗"; width: 18px; font-size: 18px; text-align: center; }
   #theme-nav .nav-item-icon::after { content: attr(aria-label); font-size: 14px; }
   #theme-nav .nav-item.is-current { font-weight: 660; }
   @keyframes nav-open { from { opacity: 0; transform: translateY(-6px); } }

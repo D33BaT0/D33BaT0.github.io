@@ -111,6 +111,8 @@
             });
             var menuBtn = navEl.querySelector(".kl-nav-menu");
             if (menuBtn) menuBtn.setAttribute("aria-label", isZh ? "菜单" : "Menu");
+            const quickJump = navEl.querySelector(".kl-menu-jump");
+            if (quickJump) quickJump.textContent = isZh ? "快捷跳转" : "Quick jump";
             var searchIcon = navEl.querySelector(".nav-item-search");
             if (searchIcon) searchIcon.setAttribute("aria-label", isZh ? "搜索" : "Search");
         }
@@ -170,6 +172,7 @@
         /* Footer Light / Dark / Auto radios */
         var schemeWrap = document.getElementById("theme-color-scheme-toggle");
         if (schemeWrap) {
+            schemeWrap.setAttribute("aria-label", isZh ? "配色方案" : "Color scheme");
             var schemeMap = { light: "浅色", dark: "深色", auto: "自动" };
             var schemeEn = { light: "Light", dark: "Dark", auto: "Auto" };
             schemeWrap.querySelectorAll("label").forEach((lb) => {
@@ -226,15 +229,6 @@
         document.querySelectorAll(".kl-code-copy:not(.is-copied)").forEach((btn) => {
             btn.textContent = isZh ? "复制" : "Copy";
         });
-
-        /* Global Cmd+K fallback modal placeholder & base items */
-        if (gInput) {
-            gInput.setAttribute("placeholder", isZh ? "搜索文章、跳转页面、切换主题或语言..." : "Search writeups, jump to page, toggle theme or language...");
-        }
-        if (gBackdrop && gBackdrop.classList.contains("is-open")) {
-            refreshGlobalBaseItems();
-            renderGlobalList();
-        }
     }
 
     function applyDomDict(zhTextMap, zhHtmlMap, zhAttrMap) {
@@ -262,15 +256,15 @@
             });
         }
         if (zhAttrMap) {
-            document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
-                var key = el.getAttribute("data-i18n-placeholder");
-                if (typeof el.__klEnPlaceholder !== "string") el.__klEnPlaceholder = el.getAttribute("placeholder") || "";
-                el.setAttribute("placeholder", (isZh && zhAttrMap[key]) ? zhAttrMap[key] : el.__klEnPlaceholder);
-            });
-            document.querySelectorAll("[data-i18n-title]").forEach((el) => {
-                var key = el.getAttribute("data-i18n-title");
-                if (typeof el.__klEnTitle !== "string") el.__klEnTitle = el.getAttribute("title") || "";
-                el.setAttribute("title", (isZh && zhAttrMap[key]) ? zhAttrMap[key] : el.__klEnTitle);
+            ["placeholder", "title", "label"].forEach((key) => {
+                const attr = key === "label" ? "aria-label" : key;
+                const data = "data-i18n-" + key;
+                document.querySelectorAll("[" + data + "]").forEach((el) => {
+                    if (!el.__klEnAttrs) el.__klEnAttrs = {};
+                    if (!(attr in el.__klEnAttrs)) el.__klEnAttrs[attr] = el.getAttribute(attr) || "";
+                    const zh = zhAttrMap[el.getAttribute(data)];
+                    el.setAttribute(attr, isZh && zh ? zh : el.__klEnAttrs[attr]);
+                });
             });
         }
         if (typeof window.__klRenderMath === "function") window.__klRenderMath();
@@ -305,6 +299,10 @@
         }
     };
     window.__klI18n = I18n;
+    window.addEventListener("popstate", () => {
+        const lang = normalizeLang(new URLSearchParams(location.search).get("lang"));
+        if (lang && lang !== currentLang) I18n.set(lang);
+    });
 
     /* ---------------------------------------------------------------------
        1. TAME JARRING SCROLLREVEAL BEFORE INLINE WINDOW.LOAD HANDLERS RUN
@@ -362,6 +360,16 @@
             menu.setAttribute("aria-expanded", String(open));
         }
         setMenu(false);
+        const jump = document.createElement("button");
+        jump.type = "button";
+        jump.className = "kl-menu-jump";
+        jump.setAttribute("aria-haspopup", "dialog");
+        jump.addEventListener("click", () => {
+            setMenu(false);
+            menu.focus({ preventScroll: true });
+            openAnyCmdk();
+        });
+        links.appendChild(jump);
         menu.addEventListener("click", () => {
             const open = !navEl.classList.contains("open");
             setMenu(open);
@@ -382,12 +390,12 @@
         matchMedia("(max-width: 940px)").addEventListener("change", () => setMenu(false));
 
         var curPath = (window.location.pathname || "/").replace(/\/index\.html$/, "/");
-        var navLinks = navEl.querySelectorAll(".nav-items > a.nav-item:not(.nav-item-icon)");
+        var navLinks = navEl.querySelectorAll(".nav-items > a.nav-item:not(.nav-item-github)");
         navLinks.forEach((a) => {
             var href = a.getAttribute("href") || "";
-            if (!href || href === "/") return;
+            if (!href) return;
             var norm = href.replace(/\/+$/, "");
-            if (norm && (curPath === norm || curPath.indexOf(norm + "/") === 0)) {
+            if (norm ? curPath === norm || curPath.indexOf(norm + "/") === 0 : curPath === "/") {
                 a.classList.add("is-current");
                 a.setAttribute("aria-current", "page");
             }
@@ -489,6 +497,7 @@
             navCmdBtn = document.createElement("button");
             navCmdBtn.type = "button";
             navCmdBtn.className = "kl-nav-cmdk";
+            navCmdBtn.setAttribute("aria-haspopup", "dialog");
             var isMac = /Mac|iPhone|iPad/.test(navigator.platform || "");
             navCmdBtn.textContent = isMac ? "⌘K" : "Ctrl K";
             navCmdBtn.addEventListener("click", (e) => {
@@ -517,163 +526,168 @@
     /* Apply initial language to global site chrome immediately */
     translateGlobalChrome(currentLang);
 
-    /* ---------------------------------------------------------------------
-       4. GLOBAL CMD+K FALLBACK MODAL (FOR BLOG POSTS, ARCHIVES & LAB)
-       --------------------------------------------------------------------- */
-    var gBackdrop = null, gInput = null, gList = null;
-    var gItems = [], gPostItems = [], gFiltered = [], gSel = 0, searchXmlLoaded = false;
+    /* One keyboard menu for the whole site. Profile pages provide their
+       section commands and the post list they already have in memory. */
+    const menuPages = [
+        { label: "Home", labelZh: "首页", url: "/" },
+        { label: "About", labelZh: "关于", url: "/about/" },
+        { label: "Archives", labelZh: "归档", url: "/archives/" },
+        { label: "Friends & Teams", labelZh: "友链与战队", url: "/friends/" },
+        { label: "Tags", labelZh: "标签", url: "/tags/" },
+        { label: "Categories", labelZh: "分类", url: "/categories/" },
+        { label: "Search all posts", labelZh: "站内全文搜索", url: "/search/" },
+        { label: "Something · Cryptographic Curiosities", labelZh: "密码学直觉小实验室", url: "/something/" }
+    ];
+    let commands = [
+        { label: "Switch language", labelZh: "切换界面语言", run: () => I18n.toggle() },
+        { label: "Toggle light / dark theme", labelZh: "切换浅色 / 深色主题", run: () => navThemeBtn.click() }
+    ];
+    let menuPosts, loadingPosts = false;
+    let palette, query, results, empty, selected = 0, matches = [];
 
-    function buildGlobalBaseItems() {
-        var isZh = currentLang === "zh";
-        return [
-            { title: isZh ? "首页 · 研究展示与 5 组交互演示" : "Home · Research Exhibition & 5 Interactive Demos", meta: isZh ? "首页" : "Home", url: "/" },
-            { title: isZh ? "实验室 · 密码学直觉小实验室（3 件交互装置）" : "Something · Cryptographic Curiosities (3 Interactive Labs)", meta: isZh ? "实验室" : "Playground", url: "/something/" },
-            { title: isZh ? "归档 · 全部博客文章与 CTF 题解" : "Archives · All Blog Posts & CTF Writeups", meta: isZh ? "归档" : "Archive", url: "/archives/" },
-            { title: isZh ? "友链与战队（r3kapig · NeSE · L-team · XDSEC）" : "Friends & Teams (r3kapig · NeSE · L-team · XDSEC)", meta: isZh ? "友链" : "Links", url: "/friends/" },
-            { title: isZh ? "切换界面语言：English / 中文" : "Switch Language: English / 中文", meta: isZh ? "语言" : "Language", action: () => { I18n.toggle(); } },
-            { title: isZh ? "切换浅色 / 深色主题" : "Toggle Light / Dark Theme", meta: isZh ? "主题" : "Theme", action: () => {
-                var next = bodyEl.getAttribute("data-current-color-scheme") === "dark" ? "light" : "dark";
-                ColorScheme.set(next);
-            } }
-        ];
+    function postCommands(posts) {
+        return posts.map(post => ({
+            label: post.title, labelZh: post.titleZh, url: post.url,
+            meta: "Post", metaZh: "文章", keywords: (post.tags || [post.tag, post.tagZh]).join(" ")
+        }));
+    }
+    window.__klRegisterCommands = (items, posts) => {
+        commands = items;
+        menuPosts = postCommands(posts);
+        if (palette?.open) renderMenu();
+    };
+
+    async function loadMenuPosts() {
+        if (loadingPosts || menuPosts) return;
+        loadingPosts = true;
+        try {
+            const res = await fetch("/search.json");
+            if (!res.ok) return;
+            const posts = await res.json();
+            if (menuPosts) return;
+            menuPosts = postCommands(posts);
+            if (palette?.open) renderMenu(selected);
+        } catch {
+            // Keep local commands available offline and retry on the next open.
+        } finally {
+            loadingPosts = false;
+        }
     }
 
-    function refreshGlobalBaseItems() {
-        gItems = buildGlobalBaseItems().concat(gPostItems);
+    function selectResult(index) {
+        if (!matches.length) return;
+        const old = results.children[selected];
+        old?.setAttribute("aria-selected", "false");
+        selected = Math.max(0, Math.min(index, matches.length - 1));
+        const next = results.children[selected];
+        next.setAttribute("aria-selected", "true");
+        query.setAttribute("aria-activedescendant", next.id);
+        next.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
 
-    function ensureGlobalCmdk() {
-        if (gBackdrop) return;
-        refreshGlobalBaseItems();
-        gBackdrop = document.createElement("div");
-        gBackdrop.className = "kl-gcmd-backdrop";
-        gBackdrop.setAttribute("aria-hidden", "true");
-        gBackdrop.innerHTML =
-            '<div class="kl-gcmd-panel" role="dialog" aria-modal="true" aria-label="Quick navigation and search">'
-            + '<div class="kl-gcmd-head">'
-            + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--kl-muted);flex-shrink:0"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>'
-            + '<input type="text" class="kl-gcmd-input" placeholder="" autocomplete="off" />'
-            + '<button type="button" class="kl-gcmd-esc">Esc</button>'
-            + '</div>'
-            + '<div class="kl-gcmd-list"></div>'
-            + '</div>';
-        document.body.appendChild(gBackdrop);
-        gInput = gBackdrop.querySelector(".kl-gcmd-input");
-        gList = gBackdrop.querySelector(".kl-gcmd-list");
-        gInput.setAttribute("placeholder", currentLang === "zh" ? "搜索文章、跳转页面、切换主题或语言..." : "Search writeups, jump to page, toggle theme or language...");
-
-        gBackdrop.addEventListener("click", (e) => {
-            if (e.target === gBackdrop) closeGlobalCmdk();
+    function renderMenu(index = 0) {
+        const zh = currentLang === "zh";
+        const prompt = zh ? "搜索文章、页面或快捷操作" : "Search posts, pages or commands";
+        palette.setAttribute("aria-label", zh ? "快捷跳转与搜索" : "Quick jump and search");
+        query.placeholder = zh ? "搜索或跳转…" : "Search or jump to…";
+        query.setAttribute("aria-label", prompt);
+        palette.querySelector("button").setAttribute("aria-label", zh ? "关闭" : "Close");
+        results.setAttribute("aria-label", zh ? "搜索结果" : "Results");
+        const terms = query.value.trim().toLowerCase().split(/\s+/);
+        matches = [...commands, ...menuPages, ...(menuPosts || [])].filter(item => {
+            const text = [item.label, item.labelZh, item.meta, item.metaZh, item.keywords].join(" ").toLowerCase();
+            return terms.every(term => text.includes(term));
         });
-        gBackdrop.querySelector(".kl-gcmd-esc").addEventListener("click", closeGlobalCmdk);
+        query.removeAttribute("aria-activedescendant");
+        results.replaceChildren(...matches.map((item, i) => {
+            const row = document.createElement("div");
+            row.id = "kl-result-" + i;
+            row.className = "kl-cmd-item";
+            row.setAttribute("role", "option");
+            row.setAttribute("aria-selected", "false");
+            row.dataset.index = i;
+            const label = document.createElement("span");
+            label.textContent = (zh && item.labelZh) || item.label;
+            const meta = document.createElement("span");
+            meta.className = "kl-cmd-meta";
+            meta.textContent = (zh && item.metaZh) || item.meta || (item.url ? (zh ? "页面" : "Page") : (zh ? "操作" : "Command"));
+            row.append(label, meta);
+            return row;
+        }));
+        empty.textContent = matches.length ? "" : zh ? "没有匹配的结果" : "No matching results";
+        results.hidden = !matches.length;
+        results.scrollTop = 0;
+        selected = 0;
+        selectResult(index);
+    }
 
-        gInput.addEventListener("input", () => { gSel = 0; renderGlobalList(); });
-        gInput.addEventListener("keydown", (ev) => {
-            if (ev.key === "ArrowDown") {
-                ev.preventDefault();
-                gSel = Math.min(gFiltered.length - 1, gSel + 1);
-                renderGlobalList();
-            } else if (ev.key === "ArrowUp") {
-                ev.preventDefault();
-                gSel = Math.max(0, gSel - 1);
-                renderGlobalList();
-            } else if (ev.key === "Enter" && gFiltered[gSel]) {
-                ev.preventDefault();
-                runGlobalItem(gFiltered[gSel]);
-            } else if (ev.key === "Escape") {
-                closeGlobalCmdk();
+    function runResult(index) {
+        const item = matches[index];
+        if (!item) return;
+        palette.close();
+        if (item.run) item.run();
+        else if (item.url) location.href = item.url;
+    }
+
+    function createMenu() {
+        palette = document.createElement("dialog");
+        palette.id = "kl-cmdk";
+        palette.innerHTML = '<div class="kl-cmd-panel">'
+            + '<div class="kl-cmd-head">'
+            + '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>'
+            + '<input id="kl-cmd-input" type="text" role="combobox" aria-controls="kl-cmd-list" aria-expanded="true" aria-autocomplete="list" autocomplete="off" autofocus />'
+            + '<button type="button" id="kl-cmd-close">Esc</button></div>'
+            + '<div id="kl-cmd-list" role="listbox"></div>'
+            + '<div class="kl-cmd-empty" role="status"></div></div>';
+        document.body.appendChild(palette);
+        query = palette.querySelector("input");
+        results = palette.querySelector('[role="listbox"]');
+        empty = palette.querySelector('[role="status"]');
+        query.addEventListener("input", () => renderMenu());
+        query.addEventListener("keydown", event => {
+            if (event.isComposing || event.keyCode === 229) return;
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                selectResult(selected + (event.key === "ArrowDown" ? 1 : -1));
+            } else if (event.key === "Enter") {
+                event.preventDefault();
+                runResult(selected);
             }
         });
-
-        gList.addEventListener("click", (ev) => {
-            var btn = ev.target.closest("[data-gcmd-i]");
-            if (!btn) return;
-            var idx = parseInt(btn.getAttribute("data-gcmd-i"), 10);
-            if (gFiltered[idx]) runGlobalItem(gFiltered[idx]);
+        results.addEventListener("click", event => {
+            const row = event.target.closest('[role="option"]');
+            if (row) runResult(Number(row.dataset.index));
         });
-    }
-
-    function runGlobalItem(it) {
-        closeGlobalCmdk();
-        if (typeof it.action === "function") it.action();
-        else if (it.url) window.location.href = it.url;
-    }
-
-    function loadSearchXmlOnce() {
-        if (searchXmlLoaded) return;
-        searchXmlLoaded = true;
-        fetch("/search.xml").then((r) => r.ok ? r.text() : "").then((xmlTxt) => {
-            if (!xmlTxt) return;
-            var doc = new DOMParser().parseFromString(xmlTxt, "application/xml");
-            var entries = doc.querySelectorAll("entry");
-            entries.forEach((en) => {
-                var t = (en.querySelector("title") && en.querySelector("title").textContent || "").trim();
-                var uNode = en.querySelector("url") || en.querySelector("link");
-                var u = uNode ? (uNode.textContent || uNode.getAttribute("href") || "").trim() : "";
-                if (t && u) {
-                    gPostItems.push({ title: t, meta: "Post", url: u });
-                }
-            });
-            refreshGlobalBaseItems();
-            if (gBackdrop && gBackdrop.classList.contains("is-open")) renderGlobalList();
-        }).catch(() => {});
-    }
-
-    function renderGlobalList() {
-        if (!gList) return;
-        var q = (gInput && gInput.value || "").trim().toLowerCase();
-        var isZh = currentLang === "zh";
-        gFiltered = gItems.filter((it) => !q || it.title.toLowerCase().indexOf(q) !== -1 || it.meta.toLowerCase().indexOf(q) !== -1).slice(0, 18);
-        if (gSel >= gFiltered.length) gSel = 0;
-        if (!gFiltered.length) {
-            gList.innerHTML = '<div style="padding:12px;color:var(--kl-muted);font-size:13px">' + (isZh ? "未找到匹配项" : "No matching items") + '</div>';
-            return;
-        }
-        gList.innerHTML = gFiltered.map((it, idx) =>
-            '<button type="button" class="kl-gcmd-item' + (idx === gSel ? " is-sel" : "") + '" data-gcmd-i="' + idx + '">'
-            + '<span>' + it.title.replace(/</g, "&lt;") + '</span>'
-            + '<span class="kl-gcmd-meta">' + (isZh && it.meta === "Post" ? "文章" : it.meta) + '</span></button>'
-        ).join("");
-    }
-
-    function closeGlobalCmdk() {
-        if (!gBackdrop) return;
-        gBackdrop.classList.remove("is-open");
-        gBackdrop.setAttribute("aria-hidden", "true");
+        palette.querySelector("button").addEventListener("click", () => palette.close());
+        palette.addEventListener("click", event => {
+            if (event.target === palette) palette.close();
+        });
+        window.addEventListener("kl-lang-change", () => { if (palette.open) renderMenu(); });
     }
 
     function openAnyCmdk() {
-        if (typeof window.__klOpenCmdk === "function") {
-            window.__klOpenCmdk();
-            return;
-        }
-        ensureGlobalCmdk();
-        refreshGlobalBaseItems();
-        loadSearchXmlOnce();
-        gBackdrop.classList.add("is-open");
-        gBackdrop.setAttribute("aria-hidden", "false");
-        gInput.value = "";
-        gSel = 0;
-        renderGlobalList();
-        setTimeout(() => { gInput.focus(); }, 20);
+        if (!palette) createMenu();
+        if (palette.open) return;
+        const citation = document.querySelector("#kl-bib-modal[open]");
+        if (citation) citation.close();
+        query.value = "";
+        renderMenu();
+        palette.showModal();
+        loadMenuPosts();
     }
+
+    document.addEventListener("keydown", event => {
+        if (event.isComposing || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
+        event.preventDefault();
+        if (palette?.open) palette.close();
+        else openAnyCmdk();
+    });
 
     document.addEventListener("click", (ev) => {
         var topBtn = ev.target && ev.target.closest && ev.target.closest("[data-scroll-top]");
         if (topBtn) {
             ev.preventDefault();
             window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
-        }
-    });
-
-    document.addEventListener("keydown", (ev) => {
-        if (typeof window.__klOpenCmdk === "function") return; /* handled by notebook-lab.js */
-        if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") {
-            ev.preventDefault();
-            if (gBackdrop && gBackdrop.classList.contains("is-open")) closeGlobalCmdk();
-            else openAnyCmdk();
-        } else if (ev.key === "Escape" && gBackdrop && gBackdrop.classList.contains("is-open")) {
-            closeGlobalCmdk();
         }
     });
 
